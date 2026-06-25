@@ -1,0 +1,167 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 535d2dd774443fc44bf7a5c05499671a, type: 3}
+  m_Name: MeleeSkill
+  m_EditorClassIdentifier: Assembly-CSharp::ARPG.Graph.SkillGraphAsset
+  id: skill_melee
+  displayName: Melee
+  icon: {fileID: 0}
+  cooldown: 0.5
+  maxCharges: 1
+  targeting: 1
+  tags: 
+  nodes:
+  - rid: 7876027730572083400
+  - rid: 7876027730572083401
+  - rid: 7876027730572083402
+  - rid: 7876027730572083403
+  edges:
+  - FromNode: bbbb000100000000000000000000001
+    FromPort: out
+    ToNode: bbbb000200000000000000000000002
+    ToPort: in
+  - FromNode: bbbb000200000000000000000000002
+    FromPort: hookOnHit
+    ToNode: bbbb000300000000000000000000003
+    ToPort: in
+  - FromNode: bbbb000300000000000000000000003
+    FromPort: out
+    ToNode: bbbb000400000000000000000000004
+    ToPort: in
+  - FromNode: bbbb000300000000000000000000003
+    FromPort: target
+    ToNode: bbbb000400000000000000000000004
+    ToPort: targets
+  subGraphs: []
+  baked:
+    Ops:
+    - Code: 40
+      Flags: 0
+      Dst: 0
+      A: 4
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 62
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 74
+      Flags: 0
+      Dst: 0
+      A: 1
+      B: 0
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    ConstF:
+    - 1
+    ConstI: 
+    EntryByTrigger: 00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+    Managed:
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: 0
+      SubProgram: 0
+      DefaultSpeed: 0
+      DefaultLifetime: 0.2
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 1
+      FloatA: 1.2
+      FloatB: 1
+    SubPrograms:
+    - OpStart: 1
+      HookEntry: 01000000
+      RegCountF: 1
+      RegCountI: 0
+      RegCountObj: 0
+    Assets: []
+    Strings:
+    - Attack
+    RegCountF: 1
+    RegCountI: 0
+    RegCountObj: 0
+    PoolCount: 0
+    Id: skill_melee
+    Cooldown: 0.5
+    MaxCharges: 1
+    Targeting: 1
+    SourceHash: acbc74ec92a8dc6ab3eafe9a661f7ffc
+  references:
+    version: 2
+    RefIds:
+    - rid: 7876027730572083400
+      type: {class: EventNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: bbbb000100000000000000000000001
+        position: {x: 0, y: 0}
+        trigger: 0
+    - rid: 7876027730572083401
+      type: {class: MeleeSwingNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: bbbb000200000000000000000000002
+        position: {x: 220, y: 0}
+        reach: 1.2
+        radius: 1
+        lockMovement: 1
+        lockDuration: 0.2
+        animationTrigger: Attack
+    - rid: 7876027730572083402
+      type: {class: MeleeHitHookNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: bbbb000300000000000000000000003
+        position: {x: 500, y: 120}
+    - rid: 7876027730572083403
+      type: {class: DealDamageNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: bbbb000400000000000000000000004
+        position: {x: 720, y: 120}
+        defaultMultiplier: 1

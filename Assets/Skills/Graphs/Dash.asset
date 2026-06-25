@@ -1,0 +1,246 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 535d2dd774443fc44bf7a5c05499671a, type: 3}
+  m_Name: Dash
+  m_EditorClassIdentifier: Assembly-CSharp::ARPG.Graph.SkillGraphAsset
+  id: skill_dash
+  displayName: Dash
+  icon: {fileID: 0}
+  cooldown: 1
+  maxCharges: 1
+  targeting: 1
+  tags: 
+  nodes:
+  - rid: 7876027730572083290
+  - rid: 7876027730572083310
+  - rid: 7876027730572083311
+  - rid: 7876027730572083312
+  - rid: 7876027730572083313
+  - rid: 7876027730572083314
+  - rid: 7876027730572083315
+  edges:
+  - FromNode: 8fa9992c257f45548c8a9bdd9490794e
+    FromPort: out
+    ToNode: aaaa000100000000000000000000001
+    ToPort: in
+  - FromNode: aaaa000100000000000000000000001
+    FromPort: out
+    ToNode: aaaa000200000000000000000000002
+    ToPort: in
+  - FromNode: aaaa000200000000000000000000002
+    FromPort: out
+    ToNode: aaaa000300000000000000000000003
+    ToPort: in
+  - FromNode: aaaa000300000000000000000000003
+    FromPort: out
+    ToNode: aaaa000400000000000000000000004
+    ToPort: in
+  - FromNode: aaaa000400000000000000000000004
+    FromPort: out
+    ToNode: aaaa000500000000000000000000005
+    ToPort: in
+  - FromNode: aaaa000500000000000000000000005
+    FromPort: out
+    ToNode: aaaa000600000000000000000000006
+    ToPort: in
+  subGraphs: []
+  baked:
+    Ops:
+    - Code: 0
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 63
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 72
+      Flags: 0
+      Dst: 0
+      A: 1
+      B: 0
+    - Code: 70
+      Flags: 0
+      Dst: 0
+      A: 2
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 1
+      A: 0
+      B: 0
+    - Code: 43
+      Flags: 0
+      Dst: 0
+      A: 6
+      B: 1
+    - Code: 73
+      Flags: 0
+      Dst: 0
+      A: 3
+      B: 0
+    - Code: 71
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    ConstF:
+    - 0.25
+    ConstI: 
+    EntryByTrigger: 00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+    Managed:
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 4
+      FloatA: 0
+      FloatB: 2.5
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 4
+      FloatA: 0
+      FloatB: 0
+    SubPrograms: []
+    Assets: []
+    Strings: []
+    RegCountF: 2
+    RegCountI: 0
+    RegCountObj: 0
+    PoolCount: 0
+    Id: skill_dash
+    Cooldown: 1
+    MaxCharges: 1
+    Targeting: 1
+    SourceHash: 163f5a7a16d363c9f24e40968a720cd0
+  references:
+    version: 2
+    RefIds:
+    - rid: 7876027730572083290
+      type: {class: EventNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 8fa9992c257f45548c8a9bdd9490794e
+        position: {x: 0, y: 0}
+        trigger: 0
+    - rid: 7876027730572083310
+      type: {class: ApplyStatusNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: aaaa000100000000000000000000001
+        position: {x: 220, y: 0}
+        tag: 0
+        defaultDuration: 0.25
+        stacking: 0
+        applyToTarget: 0
+    - rid: 7876027730572083311
+      type: {class: ModifyStatsNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: aaaa000200000000000000000000002
+        position: {x: 440, y: 0}
+        stat: 4
+        flat: 0
+        multiplier: 2.5
+        applyToTarget: 0
+    - rid: 7876027730572083312
+      type: {class: ForceMoveNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: aaaa000300000000000000000000003
+        position: {x: 660, y: 0}
+        directionMode: 0
+    - rid: 7876027730572083313
+      type: {class: DelayNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: aaaa000400000000000000000000004
+        position: {x: 893.3333, y: 0}
+        delay: 0.25
+    - rid: 7876027730572083314
+      type: {class: RemoveStatModifierNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: aaaa000500000000000000000000005
+        position: {x: 1065.3334, y: 0}
+        stat: 4
+        applyToTarget: 0
+    - rid: 7876027730572083315
+      type: {class: ForceMoveStopNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: aaaa000600000000000000000000006
+        position: {x: 1316, y: 0}

@@ -1,0 +1,947 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 535d2dd774443fc44bf7a5c05499671a, type: 3}
+  m_Name: PyromaniacShells
+  m_EditorClassIdentifier: Assembly-CSharp::ARPG.Graph.SkillGraphAsset
+  id: skill_pyromaniac_shells
+  displayName: Pyromaniac Shells
+  icon: {fileID: 0}
+  cooldown: 0.4
+  maxCharges: 1
+  targeting: 0
+  tags: 0000000008000000
+  nodes:
+  - rid: 7876027753158410491
+  - rid: 7876027753158410492
+  - rid: 7876027753158410493
+  - rid: 7876027753158410494
+  - rid: 7876027753158410495
+  - rid: 7876027753158410496
+  - rid: 7876027753158410497
+  - rid: 7876027753158410498
+  - rid: 7876027753158410499
+  - rid: 7876027753158410500
+  - rid: 7876027753158410501
+  - rid: 7876027753158410502
+  - rid: 7876027753158410503
+  - rid: 7876027753158410504
+  - rid: 7876027753158410505
+  - rid: 7876027753158410506
+  - rid: 7876027753158410507
+  - rid: 7876027753158410508
+  - rid: 7876027753158410509
+  - rid: 7876027753158410510
+  - rid: 7876027753158410511
+  - rid: 7876027753158410512
+  - rid: 7876027753158410513
+  - rid: 7876027753158410514
+  - rid: 7876027753158410515
+  - rid: 7876027753158410516
+  - rid: 7876027753158410517
+  - rid: 7876027753158410518
+  - rid: 7876027753158410519
+  - rid: 7876027753158410520
+  - rid: 7876027753158410521
+  edges:
+  - FromNode: 3c31f1b14d8c47aab55093899f721e6b
+    FromPort: out
+    ToNode: 939f5860eff54af7ae8201266702e156
+    ToPort: in
+  - FromNode: e0cfc3c2b71740849f7e01c3e75822b8
+    FromPort: value
+    ToNode: 9a75632316004e8c8f6dd099a83d7a98
+    ToPort: a
+  - FromNode: 353ddfaf5d4d4a5a9e277ca0e15da3b2
+    FromPort: value
+    ToNode: 9a75632316004e8c8f6dd099a83d7a98
+    ToPort: b
+  - FromNode: 9a75632316004e8c8f6dd099a83d7a98
+    FromPort: value
+    ToNode: 939f5860eff54af7ae8201266702e156
+    ToPort: count
+  - FromNode: 939f5860eff54af7ae8201266702e156
+    FromPort: hookOnHit
+    ToNode: 6709c40041804ee1ab6ee29653aaf4d6
+    ToPort: in
+  - FromNode: 6709c40041804ee1ab6ee29653aaf4d6
+    FromPort: out
+    ToNode: 27f90df03ed04023bfc282ac3ba8b945
+    ToPort: in
+  - FromNode: 6709c40041804ee1ab6ee29653aaf4d6
+    FromPort: target
+    ToNode: 27f90df03ed04023bfc282ac3ba8b945
+    ToPort: targets
+  - FromNode: 27f90df03ed04023bfc282ac3ba8b945
+    FromPort: out
+    ToNode: 12b8b08a3f854d65ac8c8be5e1db5a75
+    ToPort: in
+  - FromNode: 12b8b08a3f854d65ac8c8be5e1db5a75
+    FromPort: out0
+    ToNode: 0fb2ec78ff6d4b7a9eb699f15343e14f
+    ToPort: in
+  - FromNode: 0fb2ec78ff6d4b7a9eb699f15343e14f
+    FromPort: true
+    ToNode: bc694f7e87434adeb455de5d4c6ff96b
+    ToPort: in
+  - FromNode: 12b8b08a3f854d65ac8c8be5e1db5a75
+    FromPort: out1
+    ToNode: 34289276658b4a2788c5d3045910eacc
+    ToPort: in
+  - FromNode: 34289276658b4a2788c5d3045910eacc
+    FromPort: out0
+    ToNode: 5f61e88e927d4a7e81a365d993186190
+    ToPort: in
+  - FromNode: 5f61e88e927d4a7e81a365d993186190
+    FromPort: true
+    ToNode: e21e2d2cfd2a42539619cd462dda41c0
+    ToPort: in
+  - FromNode: 34289276658b4a2788c5d3045910eacc
+    FromPort: out1
+    ToNode: 53390dd0ef8442a5af411863c6ffdc75
+    ToPort: in
+  - FromNode: 304dc4bb5e064862930a906610423658
+    FromPort: value
+    ToNode: 8d5c5dc4f520412f9794b8ced85c7370
+    ToPort: a
+  - FromNode: 3f31994647324b72b3cc872cd3cfd397
+    FromPort: value
+    ToNode: 8d5c5dc4f520412f9794b8ced85c7370
+    ToPort: b
+  - FromNode: 53390dd0ef8442a5af411863c6ffdc75
+    FromPort: true
+    ToNode: 030e1d665ee9454d9c424a688782f240
+    ToPort: in
+  - FromNode: 030e1d665ee9454d9c424a688782f240
+    FromPort: out
+    ToNode: dc521074df7442bebe087827e6785cd1
+    ToPort: in
+  - FromNode: 211c55a5a920460a9b6c74d1d4d97584
+    FromPort: value
+    ToNode: dc521074df7442bebe087827e6785cd1
+    ToPort: count
+  - FromNode: dc521074df7442bebe087827e6785cd1
+    FromPort: hookOnHit
+    ToNode: 93697e8714ae4e66ac542a1a110e2d1d
+    ToPort: in
+  - FromNode: 93697e8714ae4e66ac542a1a110e2d1d
+    FromPort: out
+    ToNode: bbf73fc2bff2487b9ef5309883acd995
+    ToPort: in
+  - FromNode: 93697e8714ae4e66ac542a1a110e2d1d
+    FromPort: target
+    ToNode: bbf73fc2bff2487b9ef5309883acd995
+    ToPort: targets
+  - FromNode: bbf73fc2bff2487b9ef5309883acd995
+    FromPort: out
+    ToNode: 85bc57987118466d806fc17942d60bd1
+    ToPort: in
+  - FromNode: 85bc57987118466d806fc17942d60bd1
+    FromPort: true
+    ToNode: 3480c9bd4be84a47bde796b50a6c0a38
+    ToPort: in
+  - FromNode: 8d5c5dc4f520412f9794b8ced85c7370
+    FromPort: result
+    ToNode: 5f61e88e927d4a7e81a365d993186190
+    ToPort: cond
+  - FromNode: 2f2379c3972e48dbabc7466d6f1c282c
+    FromPort: result
+    ToNode: 85bc57987118466d806fc17942d60bd1
+    ToPort: cond
+  - FromNode: a2f51cfdd6a34c0980b2e3f6aca7bce2
+    FromPort: result
+    ToNode: 53390dd0ef8442a5af411863c6ffdc75
+    ToPort: cond
+  - FromNode: bc694f7e87434adeb455de5d4c6ff96b
+    FromPort: out
+    ToNode: adb2a2ca431f44cabfb575283bfc21a0
+    ToPort: in
+  - FromNode: e21e2d2cfd2a42539619cd462dda41c0
+    FromPort: out
+    ToNode: 998e41d540fd4807b9528c3248432834
+    ToPort: in
+  - FromNode: 53390dd0ef8442a5af411863c6ffdc75
+    FromPort: false
+    ToNode: f908f81b30fd4f52b02e7c19493855dd
+    ToPort: in
+  - FromNode: 346a7ab1934748bead767e99ee8fc45f
+    FromPort: result
+    ToNode: 0fb2ec78ff6d4b7a9eb699f15343e14f
+    ToPort: cond
+  subGraphs: []
+  baked:
+    Ops:
+    - Code: 40
+      Flags: 0
+      Dst: 0
+      A: 36
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 62
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 28
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 41
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 9
+    - Code: 0
+      Flags: 0
+      Dst: 1
+      A: 1
+      B: 0
+    - Code: 63
+      Flags: 0
+      Dst: 0
+      A: 1
+      B: 1
+    - Code: 65
+      Flags: 1
+      Dst: 0
+      A: 2
+      B: 0
+    - Code: 40
+      Flags: 0
+      Dst: 0
+      A: 9
+      B: 0
+    - Code: 10
+      Flags: 1
+      Dst: 2
+      A: 4
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 3
+      A: 2
+      B: 0
+    - Code: 23
+      Flags: 0
+      Dst: 1
+      A: 2
+      B: 3
+    - Code: 41
+      Flags: 0
+      Dst: 0
+      A: 1
+      B: 17
+    - Code: 0
+      Flags: 0
+      Dst: 4
+      A: 3
+      B: 0
+    - Code: 63
+      Flags: 0
+      Dst: 0
+      A: 3
+      B: 4
+    - Code: 65
+      Flags: 1
+      Dst: 0
+      A: 4
+      B: 0
+    - Code: 40
+      Flags: 0
+      Dst: 0
+      A: 17
+      B: 0
+    - Code: 27
+      Flags: 0
+      Dst: 2
+      A: 4
+      B: 0
+    - Code: 41
+      Flags: 0
+      Dst: 0
+      A: 2
+      B: 34
+    - Code: 75
+      Flags: 0
+      Dst: 0
+      A: 5
+      B: 0
+    - Code: 40
+      Flags: 0
+      Dst: 0
+      A: 29
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 5
+      A: 4
+      B: 0
+    - Code: 62
+      Flags: 0
+      Dst: 0
+      A: 6
+      B: 5
+    - Code: 26
+      Flags: 0
+      Dst: 3
+      A: 5
+      B: 0
+    - Code: 41
+      Flags: 0
+      Dst: 0
+      A: 3
+      B: 28
+    - Code: 0
+      Flags: 0
+      Dst: 6
+      A: 1
+      B: 0
+    - Code: 63
+      Flags: 0
+      Dst: 0
+      A: 7
+      B: 6
+    - Code: 40
+      Flags: 0
+      Dst: 0
+      A: 28
+      B: 0
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 10
+      Flags: 0
+      Dst: 7
+      A: 2
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 8
+      A: 6
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 9
+      A: 6
+      B: 0
+    - Code: 61
+      Flags: 9
+      Dst: 7
+      A: 8
+      B: 8
+    - Code: 40
+      Flags: 0
+      Dst: 0
+      A: 35
+      B: 0
+    - Code: 65
+      Flags: 1
+      Dst: 0
+      A: 9
+      B: 0
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 10
+      Flags: 0
+      Dst: 10
+      A: 2
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 11
+      A: 7
+      B: 0
+    - Code: 4
+      Flags: 0
+      Dst: 12
+      A: 10
+      B: 11
+    - Code: 0
+      Flags: 0
+      Dst: 13
+      A: 6
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 14
+      A: 6
+      B: 0
+    - Code: 61
+      Flags: 14
+      Dst: 12
+      A: 10
+      B: 13
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    ConstF:
+    - 1.2
+    - 4
+    - 5
+    - 25
+    - 0.5
+    - 0.05
+    - 0
+    - 1
+    ConstI: 
+    EntryByTrigger: 00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+    Managed:
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 4
+      Stacking: 1
+      ApplyToTarget: 1
+      MaxStacks: 5
+      DotMode: 2
+      DotFraction: 0.1
+      DotInterval: 1
+      HasLinkedMod: 1
+      LinkedStat: 0
+      LinkedPerStack: 0.1
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: 0
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 2
+      Stacking: 1
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 1
+      HasLinkedMod: 1
+      LinkedStat: 0
+      LinkedPerStack: 0.1
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: 1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 4
+      Stacking: 1
+      ApplyToTarget: 1
+      MaxStacks: 5
+      DotMode: 2
+      DotFraction: 0.1
+      DotInterval: 1
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0.1
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: 0
+      DefaultSpeed: 22
+      DefaultLifetime: 2
+      DefaultSpread: 0
+      DefaultCount: 1
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      StringRef: 2
+      SubProgram: -1
+      DefaultSpeed: 0
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: 0
+      AssetRef: -1
+      StringRef: -1
+      SubProgram: 1
+      DefaultSpeed: 22
+      DefaultLifetime: 3
+      DefaultSpread: 0
+      DefaultCount: 1
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    SubPrograms:
+    - OpStart: 21
+      HookEntry: 15000000ffffffffffffffffffffffffffffffff
+      RegCountF: 7
+      RegCountI: 4
+      RegCountObj: 0
+    - OpStart: 1
+      HookEntry: 01000000ffffffffffffffffffffffffffffffff
+      RegCountF: 10
+      RegCountI: 4
+      RegCountObj: 0
+    Assets:
+    - {fileID: -7480991850723020370, guid: e31a398e63e0c6e48aa6a31fed6a194e, type: 3}
+    Strings:
+    - '[ctx] Burning applied'
+    - '[ctx] Hasted applied'
+    - '[ctx] Target not burning'
+    RegCountF: 15
+    RegCountI: 4
+    RegCountObj: 0
+    PoolCount: 0
+    Id: skill_pyromaniac_shells
+    Cooldown: 0.4
+    MaxCharges: 1
+    Targeting: 0
+    SourceHash: 71a0eacc774517f777fff3a285581a66
+  references:
+    version: 2
+    RefIds:
+    - rid: 7876027753158410491
+      type: {class: EventNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 3c31f1b14d8c47aab55093899f721e6b
+        position: {x: 433.33334, y: -431.33334}
+        trigger: 0
+    - rid: 7876027753158410492
+      type: {class: GetStatusStackCountNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: e0cfc3c2b71740849f7e01c3e75822b8
+        position: {x: 203.33333, y: -243.33333}
+        tag: 2
+        queryTarget: 0
+    - rid: 7876027753158410493
+      type: {class: ConstantNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 353ddfaf5d4d4a5a9e277ca0e15da3b2
+        position: {x: 246, y: -80.666664}
+        value: 1
+    - rid: 7876027753158410494
+      type: {class: ArithmeticNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 9a75632316004e8c8f6dd099a83d7a98
+        position: {x: 433.33334, y: -243.33333}
+        op: 0
+    - rid: 7876027753158410495
+      type: {class: SpawnProjectileNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 939f5860eff54af7ae8201266702e156
+        position: {x: 679.3333, y: -244.66666}
+        prefab: {fileID: -7480991850723020370, guid: e31a398e63e0c6e48aa6a31fed6a194e, type: 3}
+        defaultCount: 1
+        defaultSpeed: 22
+        defaultLifetime: 3
+        defaultSpread: 0
+    - rid: 7876027753158410496
+      type: {class: ProjectileHookNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 6709c40041804ee1ab6ee29653aaf4d6
+        position: {x: 1006, y: -107.33333}
+    - rid: 7876027753158410497
+      type: {class: DealDamageNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 27f90df03ed04023bfc282ac3ba8b945
+        position: {x: 1138.6666, y: -107.33333}
+        defaultMultiplier: 1.2
+    - rid: 7876027753158410498
+      type: {class: SequenceNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 12b8b08a3f854d65ac8c8be5e1db5a75
+        position: {x: 1344, y: -107.33333}
+        outputCount: 2
+    - rid: 7876027753158410499
+      type: {class: ChanceNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 442dd6ec384a4b1e81e7496d0f5c204c
+        position: {x: 1317.3334, y: -266}
+        probability: 1
+    - rid: 7876027753158410500
+      type: {class: BranchNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 0fb2ec78ff6d4b7a9eb699f15343e14f
+        position: {x: 1565.3334, y: -107.33333}
+    - rid: 7876027753158410501
+      type: {class: ApplyStatusNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: bc694f7e87434adeb455de5d4c6ff96b
+        position: {x: 1789.3334, y: -107.33333}
+        tag: 4
+        defaultDuration: 4
+        stacking: 1
+        applyToTarget: 1
+        maxStacks: 5
+        dotMode: 2
+        dotFraction: 0.1
+        dotInterval: 1
+        useLinkedModifier: 1
+        linkedStat: 0
+        linkedPerStack: 0.1
+    - rid: 7876027753158410502
+      type: {class: SequenceNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 34289276658b4a2788c5d3045910eacc
+        position: {x: 1565.3334, y: 317.3333}
+        outputCount: 2
+    - rid: 7876027753158410503
+      type: {class: TargetHasStatusNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: a2f51cfdd6a34c0980b2e3f6aca7bce2
+        position: {x: 1466, y: 745.3334}
+        tag: 4
+    - rid: 7876027753158410504
+      type: {class: BranchNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 5f61e88e927d4a7e81a365d993186190
+        position: {x: 1750.6666, y: 317.3333}
+    - rid: 7876027753158410505
+      type: {class: ApplyStatusNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: e21e2d2cfd2a42539619cd462dda41c0
+        position: {x: 1942.6666, y: 317.3333}
+        tag: 2
+        defaultDuration: 25
+        stacking: 1
+        applyToTarget: 0
+        maxStacks: 0
+        dotMode: 0
+        dotFraction: 0
+        dotInterval: 1
+        useLinkedModifier: 1
+        linkedStat: 0
+        linkedPerStack: 0.1
+    - rid: 7876027753158410506
+      type: {class: GetStatusStackCountNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 304dc4bb5e064862930a906610423658
+        position: {x: 1229.3334, y: 494.66666}
+        tag: 4
+        queryTarget: 1
+    - rid: 7876027753158410507
+      type: {class: ConstantNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 3f31994647324b72b3cc872cd3cfd397
+        position: {x: 1229.3334, y: 618.6667}
+        value: 5
+    - rid: 7876027753158410508
+      type: {class: CompareNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 8d5c5dc4f520412f9794b8ced85c7370
+        position: {x: 1484.6666, y: 494.66666}
+        op: 3
+    - rid: 7876027753158410509
+      type: {class: BranchNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 53390dd0ef8442a5af411863c6ffdc75
+        position: {x: 1750.6666, y: 742.6667}
+    - rid: 7876027753158410510
+      type: {class: TargetNearestNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 030e1d665ee9454d9c424a688782f240
+        position: {x: 1942.6666, y: 742.6667}
+        maxRange: 0
+    - rid: 7876027753158410511
+      type: {class: GetStatusStackCountNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 211c55a5a920460a9b6c74d1d4d97584
+        position: {x: 1914.6666, y: 964.6667}
+        tag: 2
+        queryTarget: 0
+    - rid: 7876027753158410512
+      type: {class: SpawnProjectileNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: dc521074df7442bebe087827e6785cd1
+        position: {x: 2160.6667, y: 742.6667}
+        prefab: {fileID: 0}
+        defaultCount: 1
+        defaultSpeed: 22
+        defaultLifetime: 2
+        defaultSpread: 0
+    - rid: 7876027753158410513
+      type: {class: ProjectileHookNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 93697e8714ae4e66ac542a1a110e2d1d
+        position: {x: 2475.3333, y: 767.3334}
+    - rid: 7876027753158410514
+      type: {class: DealDamageNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: bbf73fc2bff2487b9ef5309883acd995
+        position: {x: 2626.6667, y: 767.3334}
+        defaultMultiplier: 0.5
+    - rid: 7876027753158410515
+      type: {class: ChanceNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 2f2379c3972e48dbabc7466d6f1c282c
+        position: {x: 2580, y: 964.6667}
+        probability: 0.05
+    - rid: 7876027753158410516
+      type: {class: BranchNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 85bc57987118466d806fc17942d60bd1
+        position: {x: 2816.6667, y: 767.3334}
+    - rid: 7876027753158410517
+      type: {class: ApplyStatusNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 3480c9bd4be84a47bde796b50a6c0a38
+        position: {x: 2989.3333, y: 767.3334}
+        tag: 4
+        defaultDuration: 4
+        stacking: 1
+        applyToTarget: 1
+        maxStacks: 5
+        dotMode: 2
+        dotFraction: 0.1
+        dotInterval: 1
+        useLinkedModifier: 0
+        linkedStat: 0
+        linkedPerStack: 0.1
+    - rid: 7876027753158410518
+      type: {class: LogNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: adb2a2ca431f44cabfb575283bfc21a0
+        position: {x: 2089.3333, y: -107.33333}
+        message: Burning applied
+        includeContext: 1
+    - rid: 7876027753158410519
+      type: {class: LogNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 998e41d540fd4807b9528c3248432834
+        position: {x: 2249.3333, y: 317.3333}
+        message: Hasted applied
+        includeContext: 1
+    - rid: 7876027753158410520
+      type: {class: LogNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: f908f81b30fd4f52b02e7c19493855dd
+        position: {x: 1701.3334, y: 1165.3333}
+        message: Target not burning
+        includeContext: 1
+    - rid: 7876027753158410521
+      type: {class: GearModAvailableNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 346a7ab1934748bead767e99ee8fc45f
+        position: {x: 1242, y: 83.33334}
+        modId: pistol_burning_barrel

@@ -1,0 +1,80 @@
+{
+  "id": "skill_pyromaniac_shells",
+  "displayName": "Pyromaniac Shells",
+  "cooldown": 0.4,
+  "maxCharges": 1,
+  "targeting": "Forward",
+  "tags": ["Projectile", "Fire"],
+  "nodes": [
+    { "type": "Event",               "id": "ev",       "trigger": "OnActivate" },
+    { "type": "GetStatusStackCount", "id": "pc",       "tag": "Hasted", "queryTarget": false },
+    { "type": "Constant",            "id": "one",      "value": 1.0 },
+    { "type": "Arithmetic",          "id": "cnt",      "op": "Add" },
+    { "type": "SpawnProjectile",     "id": "sp",       "defaultCount": 1, "defaultSpeed": 22.0, "defaultLifetime": 3.0, "defaultSpread": 0.0 },
+
+    { "type": "ProjectileHook", "id": "h1",  "hook": "OnHit" },
+    { "type": "DealDamage",     "id": "d1",  "defaultMultiplier": 1.2 },
+    { "type": "Sequence",       "id": "sq1", "outputCount": 2 },
+
+    { "type": "Chance",      "id": "ch",   "probability": 0.10 },
+    { "type": "Branch",      "id": "brIg" },
+    { "type": "ApplyStatus", "id": "ig",   "tag": "Burning", "defaultDuration": 4.0, "stacking": "Stack",
+        "applyToTarget": true, "maxStacks": 5, "dotMode": "Live", "dotFraction": 0.1, "dotInterval": 1.0 },
+
+    { "type": "Sequence",        "id": "sq2" ,  "outputCount": 2 },
+    { "type": "TargetHasStatus", "id": "ths",   "tag": "Burning" },
+    { "type": "Branch",          "id": "brPy" },
+    { "type": "ApplyStatus",     "id": "py",    "tag": "Hasted", "defaultDuration": 5.0, "stacking": "Stack",
+        "applyToTarget": false, "useLinkedModifier": true, "linkedStat": "Damage", "linkedPerStack": 0.1 },
+
+    { "type": "GetStatusStackCount", "id": "bc",       "tag": "Burning", "queryTarget": true },
+    { "type": "Constant",            "id": "five",     "value": 5.0 },
+    { "type": "Compare",             "id": "cmp",      "op": "GreaterOrEqual" },
+    { "type": "Branch",              "id": "brVolley" },
+    { "type": "TargetNearest",       "id": "tn",       "maxRange": 0 },
+    { "type": "GetStatusStackCount", "id": "pc2",      "tag": "Hasted", "queryTarget": false },
+    { "type": "SpawnProjectile",     "id": "sp2",      "defaultCount": 1, "defaultSpeed": 22.0, "defaultLifetime": 2.0, "defaultSpread": 0.0 },
+
+    { "type": "ProjectileHook", "id": "h2",   "hook": "OnHit" },
+    { "type": "DealDamage",     "id": "d2",   "defaultMultiplier": 0.5 },
+    { "type": "Chance",         "id": "ch2",  "probability": 0.05 },
+    { "type": "Branch",         "id": "brIg2" },
+    { "type": "ApplyStatus",    "id": "ig2",  "tag": "Burning", "defaultDuration": 4.0, "stacking": "Stack",
+        "applyToTarget": true, "maxStacks": 5, "dotMode": "Live", "dotFraction": 0.1, "dotInterval": 1.0 }
+  ],
+  "edges": [
+    { "from": "ev.out",    "to": "sp.in" },
+    { "from": "pc.value",  "to": "cnt.a" },
+    { "from": "one.value", "to": "cnt.b" },
+    { "from": "cnt.value", "to": "sp.count" },
+
+    { "from": "sp.hookOnHit", "to": "h1.in" },
+    { "from": "h1.out",       "to": "d1.in" },
+    { "from": "h1.target",    "to": "d1.targets" },
+    { "from": "d1.out",       "to": "sq1.in" },
+
+    { "from": "sq1.out0",  "to": "brIg.in" },
+    { "from": "ch.value",   "to": "brIg.cond" },
+    { "from": "brIg.true",  "to": "ig.in" },
+
+    { "from": "sq1.out1",   "to": "sq2.in" },
+    { "from": "sq2.out0",   "to": "brPy.in" },
+    { "from": "ths.value",  "to": "brPy.cond" },
+    { "from": "brPy.true",  "to": "py.in" },
+
+    { "from": "sq2.out1",      "to": "brVolley.in" },
+    { "from": "bc.value",      "to": "cmp.a" },
+    { "from": "five.value",    "to": "cmp.b" },
+    { "from": "cmp.value",     "to": "brVolley.cond" },
+    { "from": "brVolley.true", "to": "tn.in" },
+    { "from": "tn.out",        "to": "sp2.in" },
+    { "from": "pc2.value",     "to": "sp2.count" },
+
+    { "from": "sp2.hookOnHit", "to": "h2.in" },
+    { "from": "h2.out",        "to": "d2.in" },
+    { "from": "h2.target",     "to": "d2.targets" },
+    { "from": "d2.out",        "to": "brIg2.in" },
+    { "from": "ch2.value",     "to": "brIg2.cond" },
+    { "from": "brIg2.true",    "to": "ig2.in" }
+  ]
+}
