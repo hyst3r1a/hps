@@ -151,11 +151,11 @@ MonoBehaviour:
       StringRef: -1
       SubProgram: 0
       DefaultLifetime: 0
-      DefaultSpread: 0
+      DefaultSpread: 36
       DefaultCount: 1
       Formation: 2
       BurstDelay: 0
-      DefaultSpacing: 36
+      DefaultSpacing: 0
       CountReg: 1
       SpreadReg: -1
       SpacingReg: -1
@@ -232,7 +232,7 @@ MonoBehaviour:
     Cooldown: 0.5
     MaxCharges: 1
     Targeting: 1
-    SourceHash: b8dd875ddffe9b3d70dff80fd3c665e1
+    SourceHash: d4229f1fe8f28c437b5c02b4600d6dae
   references:
     version: 2
     RefIds:
@@ -240,41 +240,41 @@ MonoBehaviour:
       type: {class: EventNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:
         guid: 62f8cdcc097448f0a66f0c63411361ff
-        position: {x: -160.66667, y: -374.6667}
+        position: {x: -161, y: -375}
         trigger: 0
     - rid: 7876027730572083287
       type: {class: ProjectileHookNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:
         guid: 6c242baa7845403e9d18cfa55da21b72
-        position: {x: 488.66666, y: -196.66666}
+        position: {x: 489, y: -197}
     - rid: 7876027730572083288
       type: {class: DealDamageNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:
         guid: cc9509a221cf4ac0ae94063094a92dfb
-        position: {x: 690.6667, y: -196.66666}
+        position: {x: 691, y: -197}
         defaultMultiplier: 1
     - rid: 7876027730572083301
       type: {class: SpawnProjectileFromPoolNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:
         guid: 0fe060320fd94145bb2d9a3316badee1
-        position: {x: 86, y: -223.33333}
+        position: {x: 86, y: -223}
         defaultCount: 1
-        defaultSpread: 0
+        defaultSpread: 36
         formation: 2
-        defaultSpacing: 36
+        defaultSpacing: 0
         burstDelay: 0
         spawnOrigin: 0
     - rid: 7876027730572083302
       type: {class: EventNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:
         guid: ee3a6e22e46848878776abf019789cc0
-        position: {x: -813.3333, y: -223.33333}
+        position: {x: -813, y: -223}
         trigger: 7
     - rid: 7876027730572083303
       type: {class: CreateObjectPoolNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:
         guid: 0d1052a2c5c24ab4929bcdda93031b87
-        position: {x: -553.3333, y: -222.66666}
+        position: {x: -553, y: -223}
         poolType: 0
         spec: {fileID: 11400000, guid: a3d33a34ea2db6a46954486a998634b3, type: 2}
         poolCapacity: 10
@@ -283,5 +283,5 @@ MonoBehaviour:
       type: {class: ConstantNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:
         guid: 0f6f23ab248842449ba92c2cdb62b0a9
-        position: {x: -196, y: -137.33333}
+        position: {x: -196, y: -137}
         value: 10

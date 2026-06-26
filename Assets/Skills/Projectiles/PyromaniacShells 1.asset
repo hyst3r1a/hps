@@ -18,6 +18,6 @@ MonoBehaviour:
   homingStrength: 0
   despawnOnHit: 1
   pierceCount: 0
-  bounceCount: 0
+  bounceCount: 99999
   chainCount: 0
-  chainRadius: 8
+  chainRadius: 0

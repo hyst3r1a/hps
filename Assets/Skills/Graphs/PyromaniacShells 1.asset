@@ -1,0 +1,519 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 535d2dd774443fc44bf7a5c05499671a, type: 3}
+  m_Name: PyromaniacShells 1
+  m_EditorClassIdentifier: Assembly-CSharp::ARPG.Graph.SkillGraphAsset
+  id: skill_forked_shot
+  displayName: Forked Shot
+  icon: {fileID: 0}
+  cooldown: 0.4
+  maxCharges: 1
+  targeting: 0
+  tags: 0000000008000000
+  nodes:
+  - rid: 7876027753158410491
+  - rid: 7876027753158410492
+  - rid: 7876027753158410493
+  - rid: 7876027753158410494
+  - rid: 7876027753158410496
+  - rid: 7876027753158410497
+  - rid: 7876027753158410513
+  - rid: 7876027753158410514
+  - rid: 7876027778037186626
+  - rid: 8754855328522436683
+  - rid: 8754855328522436684
+  - rid: -2
+  - rid: -2
+  - rid: 8754855328522436694
+  - rid: 8754855328522436696
+  edges:
+  - FromNode: e0cfc3c2b71740849f7e01c3e75822b8
+    FromPort: value
+    ToNode: 9a75632316004e8c8f6dd099a83d7a98
+    ToPort: a
+  - FromNode: 353ddfaf5d4d4a5a9e277ca0e15da3b2
+    FromPort: value
+    ToNode: 9a75632316004e8c8f6dd099a83d7a98
+    ToPort: b
+  - FromNode: 6709c40041804ee1ab6ee29653aaf4d6
+    FromPort: out
+    ToNode: 27f90df03ed04023bfc282ac3ba8b945
+    ToPort: in
+  - FromNode: 6709c40041804ee1ab6ee29653aaf4d6
+    FromPort: target
+    ToNode: 27f90df03ed04023bfc282ac3ba8b945
+    ToPort: targets
+  - FromNode: 93697e8714ae4e66ac542a1a110e2d1d
+    FromPort: out
+    ToNode: bbf73fc2bff2487b9ef5309883acd995
+    ToPort: in
+  - FromNode: 93697e8714ae4e66ac542a1a110e2d1d
+    FromPort: target
+    ToNode: bbf73fc2bff2487b9ef5309883acd995
+    ToPort: targets
+  - FromNode: 29bdd222f0af4f8f9f49326a7be643c1
+    FromPort: out
+    ToNode: 92e76028b78a46d7b6bfe1daae28b8a0
+    ToPort: in
+  - FromNode: 9a75632316004e8c8f6dd099a83d7a98
+    FromPort: value
+    ToNode: 89be3ab08468405ba30ad5c445dfa4e1
+    ToPort: count
+  - FromNode: 3c31f1b14d8c47aab55093899f721e6b
+    FromPort: out
+    ToNode: 89be3ab08468405ba30ad5c445dfa4e1
+    ToPort: in
+  - FromNode: 27f90df03ed04023bfc282ac3ba8b945
+    FromPort: out
+    ToNode: 702d1c93e8974e8c8e4fdc9434491fb9
+    ToPort: in
+  - FromNode: 702d1c93e8974e8c8e4fdc9434491fb9
+    FromPort: hookOnHit
+    ToNode: 93697e8714ae4e66ac542a1a110e2d1d
+    ToPort: in
+  - FromNode: 702d1c93e8974e8c8e4fdc9434491fb9
+    FromPort: out
+    ToNode: ddeed6594b574624b6345f0c2cd6aa86
+    ToPort: in
+  - FromNode: 89be3ab08468405ba30ad5c445dfa4e1
+    FromPort: hookOnHit
+    ToNode: 6709c40041804ee1ab6ee29653aaf4d6
+    ToPort: in
+  - FromNode: 92e76028b78a46d7b6bfe1daae28b8a0
+    FromPort: pool
+    ToNode: 702d1c93e8974e8c8e4fdc9434491fb9
+    ToPort: pool
+  - FromNode: 92e76028b78a46d7b6bfe1daae28b8a0
+    FromPort: pool
+    ToNode: 89be3ab08468405ba30ad5c445dfa4e1
+    ToPort: pool
+  subGraphs: []
+  baked:
+    FormatVersion: 2
+    Ops:
+    - Code: 40
+      Flags: 0
+      Dst: 0
+      A: 10
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 62
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 40
+      Flags: 0
+      Dst: 0
+      A: 7
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 1
+      A: 1
+      B: 0
+    - Code: 62
+      Flags: 0
+      Dst: 0
+      A: 1
+      B: 1
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 67
+      Flags: 0
+      Dst: 0
+      A: 2
+      B: 0
+    - Code: 65
+      Flags: 1
+      Dst: 0
+      A: 3
+      B: 0
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 10
+      Flags: 0
+      Dst: 2
+      A: 2
+      B: 0
+    - Code: 0
+      Flags: 0
+      Dst: 3
+      A: 0
+      B: 0
+    - Code: 4
+      Flags: 0
+      Dst: 4
+      A: 2
+      B: 3
+    - Code: 67
+      Flags: 0
+      Dst: 0
+      A: 4
+      B: 0
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    - Code: 66
+      Flags: 0
+      Dst: 0
+      A: 5
+      B: 0
+    - Code: 44
+      Flags: 0
+      Dst: 0
+      A: 0
+      B: 0
+    ConstF:
+    - 1
+    - 0.5
+    ConstI: 
+    EntryByTrigger: 00000000ffffffffffffffffffffffffffffffffffffffffffffffff0f000000
+    Managed:
+    - PrefabRef: -1
+      AssetRef: -1
+      SpecRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      SpecRef: -1
+      StringRef: -1
+      SubProgram: -1
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      SpecRef: -1
+      StringRef: -1
+      SubProgram: 0
+      DefaultLifetime: 0
+      DefaultSpread: 30
+      DefaultCount: 2
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: -1
+      SpreadReg: -1
+      SpacingReg: -1
+      TargetReg: -1
+      SpawnOrigin: 1
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      SpecRef: -1
+      StringRef: 0
+      SubProgram: -1
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      SpecRef: -1
+      StringRef: -1
+      SubProgram: 1
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 1
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 4
+      SpreadReg: -1
+      SpacingReg: -1
+      TargetReg: -1
+      SpawnOrigin: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 0
+      PoolGrowStep: 0
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    - PrefabRef: -1
+      AssetRef: -1
+      SpecRef: 0
+      StringRef: -1
+      SubProgram: -1
+      DefaultLifetime: 0
+      DefaultSpread: 0
+      DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
+      ApplyTag: 0
+      Stacking: 0
+      ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
+      RemoveTag: 0
+      RemoveFromTarget: 0
+      PoolCapacity: 40
+      PoolGrowStep: 4
+      PoolSlot: 0
+      IntA: 0
+      FloatA: 0
+      FloatB: 0
+    SubPrograms:
+    - OpStart: 4
+      HookEntry: 04000000ffffffffffffffffffffffffffffffff
+      RegCountF: 2
+      RegCountI: 0
+      RegCountObj: 0
+    - OpStart: 1
+      HookEntry: 01000000ffffffffffffffffffffffffffffffff
+      RegCountF: 2
+      RegCountI: 0
+      RegCountObj: 0
+    Assets:
+    - {fileID: 11400000, guid: 8255ac2230c7c9a4dbf890a8b8777cf9, type: 2}
+    Strings:
+    - '[ctx] Sub Projectile Spawned'
+    RegCountF: 5
+    RegCountI: 0
+    RegCountObj: 0
+    PoolCount: 1
+    PersistentCount: 0
+    ProjectilePersistentCount: 0
+    Id: skill_forked_shot
+    Cooldown: 0.4
+    MaxCharges: 1
+    Targeting: 0
+    SourceHash: 32058ec7cac9c0203a743d1f69311c4f
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 7876027753158410491
+      type: {class: EventNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 3c31f1b14d8c47aab55093899f721e6b
+        position: {x: 361, y: -442}
+        trigger: 0
+    - rid: 7876027753158410492
+      type: {class: GetStatusStackCountNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: e0cfc3c2b71740849f7e01c3e75822b8
+        position: {x: -12, y: -89}
+        tag: 2
+        queryTarget: 0
+    - rid: 7876027753158410493
+      type: {class: ConstantNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 353ddfaf5d4d4a5a9e277ca0e15da3b2
+        position: {x: 30, y: 32}
+        value: 1
+    - rid: 7876027753158410494
+      type: {class: ArithmeticNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 9a75632316004e8c8f6dd099a83d7a98
+        position: {x: 387, y: -89}
+        op: 0
+    - rid: 7876027753158410496
+      type: {class: ProjectileHookNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 6709c40041804ee1ab6ee29653aaf4d6
+        position: {x: 1029, y: -303}
+    - rid: 7876027753158410497
+      type: {class: DealDamageNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 27f90df03ed04023bfc282ac3ba8b945
+        position: {x: 1215, y: -303}
+        defaultMultiplier: 1
+    - rid: 7876027753158410513
+      type: {class: ProjectileHookNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 93697e8714ae4e66ac542a1a110e2d1d
+        position: {x: 1800, y: -279}
+    - rid: 7876027753158410514
+      type: {class: DealDamageNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: bbf73fc2bff2487b9ef5309883acd995
+        position: {x: 1973, y: -279}
+        defaultMultiplier: 0.5
+    - rid: 7876027778037186626
+      type: {class: LogNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: ddeed6594b574624b6345f0c2cd6aa86
+        position: {x: 1800, y: -454}
+        message: Sub Projectile Spawned
+        includeContext: 1
+    - rid: 8754855328522436683
+      type: {class: CreateObjectPoolNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 92e76028b78a46d7b6bfe1daae28b8a0
+        position: {x: 215, y: -327}
+        poolType: 0
+        spec: {fileID: 11400000, guid: 8255ac2230c7c9a4dbf890a8b8777cf9, type: 2}
+        poolCapacity: 40
+        growStep: 4
+    - rid: 8754855328522436684
+      type: {class: EventNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 29bdd222f0af4f8f9f49326a7be643c1
+        position: {x: -9, y: -327}
+        trigger: 7
+    - rid: 8754855328522436694
+      type: {class: SpawnProjectileFromPoolNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 89be3ab08468405ba30ad5c445dfa4e1
+        position: {x: 624, y: -327}
+        defaultCount: 1
+        defaultSpread: 0
+        formation: 0
+        defaultSpacing: 0
+        burstDelay: 0
+        spawnOrigin: 0
+    - rid: 8754855328522436696
+      type: {class: SpawnProjectileFromPoolNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 702d1c93e8974e8c8e4fdc9434491fb9
+        position: {x: 1409, y: -303}
+        defaultCount: 2
+        defaultSpread: 30
+        formation: 0
+        defaultSpacing: 0
+        burstDelay: 0
+        spawnOrigin: 1
