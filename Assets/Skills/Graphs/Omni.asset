@@ -232,7 +232,7 @@ MonoBehaviour:
     Cooldown: 0.5
     MaxCharges: 1
     Targeting: 1
-    SourceHash: d4229f1fe8f28c437b5c02b4600d6dae
+    SourceHash: d532585a6ad98c0dc525feb7989c3363
   references:
     version: 2
     RefIds:
