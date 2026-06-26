@@ -485,7 +485,7 @@ MonoBehaviour:
       RegCountI: 0
       RegCountObj: 0
     Assets:
-    - {fileID: 11400000, guid: 8255ac2230c7c9a4dbf890a8b8777cf9, type: 2}
+    - {fileID: 11400000, guid: 81dea8a3a03867c4199552edf10b8538, type: 2}
     Strings: []
     RegCountF: 6
     RegCountI: 0
@@ -497,7 +497,7 @@ MonoBehaviour:
     Cooldown: 0.4
     MaxCharges: 1
     Targeting: 0
-    SourceHash: d1bb39768e956da853c992ec1ae628fa
+    SourceHash: 53f5beeb52796d08b0419d5762c0c3bb
   references:
     version: 2
     RefIds:
@@ -556,7 +556,7 @@ MonoBehaviour:
         guid: 92e76028b78a46d7b6bfe1daae28b8a0
         position: {x: 215, y: -327}
         poolType: 0
-        spec: {fileID: 11400000, guid: 8255ac2230c7c9a4dbf890a8b8777cf9, type: 2}
+        spec: {fileID: 11400000, guid: 81dea8a3a03867c4199552edf10b8538, type: 2}
         poolCapacity: 120
         growStep: 4
     - rid: 8754855328522436684
