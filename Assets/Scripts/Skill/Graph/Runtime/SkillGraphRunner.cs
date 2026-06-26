@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ARPG.Graph
@@ -29,6 +30,23 @@ namespace ARPG.Graph
 
         private readonly SkillFramePool _pool      = new();
         private SkillScheduler          _scheduler;
+
+        // Per-program mutable float state shared across all activations of that skill on this entity.
+        private readonly Dictionary<SkillProgram, float[]> _skillVars = new();
+
+        /// <summary>
+        /// Returns (or lazily creates) the persistent float array for a given skill program on this runner.
+        /// Index with the slot numbers emitted by GetSkillVariable/SetSkillVariable nodes.
+        /// </summary>
+        public float[] GetSkillVars(SkillProgram program)
+        {
+            if (!_skillVars.TryGetValue(program, out float[] vars))
+            {
+                vars = program.PersistentCount > 0 ? new float[program.PersistentCount] : System.Array.Empty<float>();
+                _skillVars[program] = vars;
+            }
+            return vars;
+        }
 
         private void Awake()
         {
@@ -103,7 +121,7 @@ namespace ARPG.Graph
         /// from the binding's source context and sets <see cref="SkillContext.Target"/>
         /// to the hit object. No-ops when the hook has no graph.
         /// </summary>
-        public void RunHook(ProjectileBinding binding, ProjectileHook hook, GameObject target)
+        public void RunHook(ProjectileBinding binding, ProjectileHook hook, GameObject target, Projectile projectile = null)
         {
             if (binding == null) return;
 
@@ -132,6 +150,9 @@ namespace ARPG.Graph
                 Direction = src.Direction,
             };
             hookCtx.SetTarget(target);
+            hookCtx.HookSource  = target;     // stable; not overwritten by TargetNearest
+            hookCtx.HookBinding = binding;    // exposes PersistentF for projectile variables
+            hookCtx.Projectile  = projectile; // exposes the live projectile for DespawnProjectile
 
             SkillFrame frame = _pool.Acquire(binding.Program, hookCtx);
             frame.IsHook = true;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ARPG.Graph;
 using UnityEngine;
 
 namespace ARPG
@@ -19,6 +20,17 @@ namespace ARPG
 
         // --- Transient, set as triggers fire ---
         public GameObject Target;
+        /// <summary>
+        /// The entity that triggered the current hook (e.g. the enemy hit by a projectile).
+        /// Set once when the hook fires; never overwritten by targeting nodes.
+        /// Use <see cref="SpawnOriginMode.HookSource"/> on a SpawnProjectile node to spawn from this position.
+        /// </summary>
+        public GameObject HookSource;
+        /// <summary>
+        /// The binding of the projectile that triggered this hook. Set once when the hook fires.
+        /// Use GetProjectileVariable/SetProjectileVariable nodes to read/write PersistentF on this binding.
+        /// </summary>
+        public ProjectileBinding HookBinding;
         /// <summary>
         /// Resolved entity handle for <see cref="Target"/>. Set alongside Target via
         /// <see cref="SetTarget"/> so the executor can do array lookups without a

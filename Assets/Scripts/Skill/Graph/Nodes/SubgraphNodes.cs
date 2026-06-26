@@ -60,19 +60,36 @@ namespace ARPG.Graph
         "Wire On Hit → ProjectileHookNode.in to handle collisions for this specific spawner.")]
     public sealed class SpawnProjectileNode : SkillNode
     {
-        [SerializeField] private Projectile prefab;
+        [Tooltip("The projectile's intrinsic behavior (prefab, speed, lifetime, pierce, despawn-on-hit). " +
+                 "Reusable across skills — tune it on the ProjectileSpec asset.")]
+        [SerializeField] private ProjectileSpec spec;
 
-        [Header("Defaults (used when data ports are unconnected)")]
-        [Min(1)]  [SerializeField] private int   defaultCount    = 1;
-        [Min(0f)] [SerializeField] private float defaultSpeed    = 20f;
-        [Min(0f)] [SerializeField] private float defaultLifetime = 3f;
-        [Min(0f)] [SerializeField] private float defaultSpread   = 0f;
+        [Header("Volley defaults (used when the matching port is unconnected)")]
+        [Min(1)]  [SerializeField] private int   defaultCount  = 1;
+        [Min(0f)] [SerializeField] private float defaultSpread = 0f;
 
-        public Projectile Prefab          => prefab;
-        public int        DefaultCount    => defaultCount;
-        public float      DefaultSpeed    => defaultSpeed;
-        public float      DefaultLifetime => defaultLifetime;
-        public float      DefaultSpread   => defaultSpread;
+        [Header("Formation")]
+        [Tooltip("Arc = evenly spaced over spread°. Scatter = random within spread°. Radial = 360° burst (target ignored). Parallel = same dir, lateral offset.")]
+        [SerializeField] private ProjectileFormation formation = ProjectileFormation.Arc;
+        [Tooltip("Default spacing between projectile origins (Parallel: lateral offset; Radial: ring radius). Overridden by the Spacing input port.")]
+        [Min(0f)] [SerializeField] private float defaultSpacing = 1f;
+
+        [Header("Timing")]
+        [Tooltip("Seconds between each projectile. 0 = all at once.")]
+        [Min(0f)] [SerializeField] private float burstDelay = 0f;
+
+        [Header("Spawn")]
+        [Tooltip("Muzzle = spawn from ctx.Origin (caster). HookSource = spawn from the entity that triggered this hook (the hit enemy). " +
+                 "HookSource auto-ignores that entity so the shot doesn't instantly re-hit it.")]
+        [SerializeField] private SpawnOriginMode spawnOrigin = SpawnOriginMode.Muzzle;
+
+        public ProjectileSpec      Spec           => spec;
+        public int                 DefaultCount   => defaultCount;
+        public float               DefaultSpread  => defaultSpread;
+        public ProjectileFormation Formation      => formation;
+        public float               DefaultSpacing => defaultSpacing;
+        public float               BurstDelay     => burstDelay;
+        public SpawnOriginMode     SpawnOrigin    => spawnOrigin;
 
         public override string Title => "Spawn Projectile";
 
@@ -80,10 +97,12 @@ namespace ARPG.Graph
         {
             ports.Add(PortDescriptor.FlowIn());
 
-            // Numeric data inputs — unconnected ports fall back to baked defaults.
-            ports.Add(PortDescriptor.In("count",  "Count",  PortType.Float));
-            ports.Add(PortDescriptor.In("speed",  "Speed",  PortType.Float));
-            ports.Add(PortDescriptor.In("spread", "Spread", PortType.Float));
+            // Volley-shape data inputs — unconnected ports fall back to baked defaults.
+            ports.Add(PortDescriptor.In("count",   "Count",   PortType.Float));
+            ports.Add(PortDescriptor.In("spread",  "Spread",  PortType.Float));
+            ports.Add(PortDescriptor.In("spacing", "Spacing", PortType.Float));
+            // Aim target — wire a Target Nearest node here to fire toward the chosen enemy.
+            ports.Add(PortDescriptor.In("target",  "Target",  PortType.Target));
 
             // Main execution continues here after the spawn call.
             ports.Add(PortDescriptor.FlowOut());
@@ -110,17 +129,19 @@ namespace ARPG.Graph
         "Connect the Pool output port to SpawnProjectileFromPool's Pool input to bind them.")]
     public sealed class CreateObjectPoolNode : SkillNode
     {
-        [SerializeField] private PoolType   poolType     = PoolType.Projectile;
-        [SerializeField] private Projectile prefab;
+        [SerializeField] private PoolType poolType = PoolType.Projectile;
+        [Tooltip("The ProjectileSpec this pool vends. The pool is built from spec.Prefab and carries " +
+                 "the spec so pooled spawns inherit its behavior.")]
+        [SerializeField] private ProjectileSpec spec;
         [SerializeField, Min(1)]  private int poolCapacity = 20;
         [SerializeField, Min(1)]  private int growStep      = 4;
 
-        public PoolType   PoolKind     => poolType;
-        public Projectile Prefab       => prefab;
-        public int        PoolCapacity => poolCapacity;
-        public int        GrowStep     => growStep;
+        public PoolType       PoolKind     => poolType;
+        public ProjectileSpec Spec         => spec;
+        public int            PoolCapacity => poolCapacity;
+        public int            GrowStep     => growStep;
 
-        public override string Title => $"Create Pool ({(prefab != null ? prefab.name : "none")}, {poolCapacity})";
+        public override string Title => $"Create Pool ({(spec != null ? spec.name : "none")}, {poolCapacity})";
 
         public override void DefinePorts(List<PortDescriptor> ports)
         {
@@ -142,26 +163,42 @@ namespace ARPG.Graph
         "Connect a Create Object Pool node's Pool output to this node's Pool input.")]
     public sealed class SpawnProjectileFromPoolNode : SkillNode
     {
-        [Header("Defaults (used when data ports are unconnected)")]
-        [Min(1)]  [SerializeField] private int   defaultCount    = 1;
-        [Min(0f)] [SerializeField] private float defaultSpeed    = 20f;
-        [Min(0f)] [SerializeField] private float defaultLifetime = 3f;
-        [Min(0f)] [SerializeField] private float defaultSpread   = 0f;
+        [Header("Volley defaults (used when the matching port is unconnected)")]
+        [Min(1)]  [SerializeField] private int   defaultCount  = 1;
+        [Min(0f)] [SerializeField] private float defaultSpread = 0f;
 
-        public int   DefaultCount    => defaultCount;
-        public float DefaultSpeed    => defaultSpeed;
-        public float DefaultLifetime => defaultLifetime;
-        public float DefaultSpread   => defaultSpread;
+        [Header("Formation")]
+        [Tooltip("Arc = evenly spaced over spread°. Scatter = random within spread°. Radial = 360° burst (target ignored). Parallel = same dir, lateral offset.")]
+        [SerializeField] private ProjectileFormation formation = ProjectileFormation.Arc;
+        [Tooltip("Default spacing between projectile origins (Parallel: lateral offset; Radial: ring radius). Overridden by the Spacing input port.")]
+        [Min(0f)] [SerializeField] private float defaultSpacing = 1f;
+
+        [Header("Timing")]
+        [Tooltip("Seconds between each projectile. 0 = all at once.")]
+        [Min(0f)] [SerializeField] private float burstDelay = 0f;
+
+        [Header("Spawn")]
+        [Tooltip("Muzzle = spawn from ctx.Origin (caster). HookSource = spawn from the entity that triggered this hook (the hit enemy). " +
+                 "HookSource auto-ignores that entity so the shot doesn't instantly re-hit it.")]
+        [SerializeField] private SpawnOriginMode spawnOrigin = SpawnOriginMode.Muzzle;
+
+        public int                 DefaultCount   => defaultCount;
+        public float               DefaultSpread  => defaultSpread;
+        public ProjectileFormation Formation      => formation;
+        public float               DefaultSpacing => defaultSpacing;
+        public float               BurstDelay     => burstDelay;
+        public SpawnOriginMode     SpawnOrigin    => spawnOrigin;
 
         public override string Title => "Spawn Projectile (Pooled)";
 
         public override void DefinePorts(List<PortDescriptor> ports)
         {
             ports.Add(PortDescriptor.FlowIn());
-            ports.Add(PortDescriptor.In("pool",   "Pool",   PortType.Pool));
-            ports.Add(PortDescriptor.In("count",  "Count",  PortType.Float));
-            ports.Add(PortDescriptor.In("speed",  "Speed",  PortType.Float));
-            ports.Add(PortDescriptor.In("spread", "Spread", PortType.Float));
+            ports.Add(PortDescriptor.In("pool",    "Pool",    PortType.Pool));
+            ports.Add(PortDescriptor.In("count",   "Count",   PortType.Float));
+            ports.Add(PortDescriptor.In("spread",  "Spread",  PortType.Float));
+            ports.Add(PortDescriptor.In("spacing", "Spacing", PortType.Float));
+            ports.Add(PortDescriptor.In("target",  "Target",  PortType.Target));
             ports.Add(PortDescriptor.FlowOut());
             ports.Add(new PortDescriptor("hookOnHit",              "On Hit",          PortType.Flow, PortDirection.Output));
             ports.Add(new PortDescriptor("hookOnMiss",             "On Miss",         PortType.Flow, PortDirection.Output));

@@ -24,7 +24,9 @@ namespace ARPG.Graph
         Min            = 8,   // RegF[Dst] = min(RegF[A], RegF[B])
         Max            = 9,   // RegF[Dst] = max(RegF[A], RegF[B])
         GetStatusStackCount = 10, // RegF[Dst] = statuses.Count((StatusTag)A); Flags&1 → target else user
-        // reserved 11..19 for future data/math
+        GetSkillVar         = 11, // RegF[Dst] = runner.SkillVars[program][A]          (persistent across activations)
+        GetProjVar          = 12, // RegF[Dst] = ctx.HookBinding.PersistentF[A]        (per-projectile, across OnHit)
+        // reserved 13..19 for future data/math
 
         // --- Predicates (write 0/1 into an int register Dst) ---
         CmpLt           = 20, // RegI[Dst] = RegF[A] <  RegF[B]
@@ -48,13 +50,13 @@ namespace ARPG.Graph
         // reserved 45..59 for future flow
 
         // --- Managed effects (call into the managed side-table) ---
-        Op_SpawnProjectile        = 61, // Instantiate Managed[A].Prefab; Dst=countReg B=speedReg Flags=spreadReg
+        Op_SpawnProjectile        = 61, // Spawn Managed[A].Spec.Prefab; volley params (count/spread/spacing/target regs, formation) in Managed[A]
         Op_DealDamage             = 62, // ctx.Target.Health.TakeDamage(Stats.Damage * RegF[B]);  B=multiplierReg
         Op_ApplyStatus            = 63, // StatusTargeting.Resolve(ctx).Apply(Tag, RegF[B], stacking); B=durationReg
         Op_RemoveStatus           = 64, // StatusTargeting.Resolve(ctx).Remove(Tag)
         Op_Log                    = 65, // Debug.Log(Managed[A].LogMessage + context summary)
-        Op_CreatePool             = 66, // program.Pools[Managed[A].PoolSlot] = new ProjectilePool(Prefab, Capacity, GrowStep, holder)
-        Op_SpawnProjectileFromPool= 67, // Pool.Get() instead of Instantiate; same encoding as Op_SpawnProjectile
+        Op_CreatePool             = 66, // program.Pools[Managed[A].PoolSlot] = new ProjectilePool(Spec.Prefab, Capacity, GrowStep, holder, Spec)
+        Op_SpawnProjectileFromPool= 67, // Pool.Get() instead of Instantiate; behavior from pool.Spec; same encoding as Op_SpawnProjectile
 
         // --- Presentation / control ops (enqueue ViewCmd at the user; no sim mutation) ---
         Op_PlayAnimation          = 68, // ViewCmd.Animate(userId, Managed[A].Str, Flags&1 isBool, Flags&2 boolValue)
@@ -64,9 +66,12 @@ namespace ARPG.Graph
         Op_ModifyStatAdd          = 72, // SimCmd.AddModifier(targetOrUser, IntA stat, FloatA flat, FloatB mult, program-hash source)
         Op_ModifyStatRemove       = 73, // SimCmd.RemoveModifier(targetOrUser, IntA stat, program-hash source)
         Op_MeleeSwing             = 74, // OverlapSphere; for each hit → RunMeleeHook(subProgram); IntA=lockMovement, FloatA=reach, FloatB=radius, DefaultLifetime=lockDuration, LogMessage=animTrigger
-        Op_TargetNearest          = 75, // CombatWorld snapshot: nearest entity to origin (FloatA=maxRange, 0=∞) → set ctx aim + target
-        Op_TargetNearestPrecise   = 76, // Physics.OverlapSphereNonAlloc(origin, FloatA=radius): nearest combat entity → set ctx aim + target
-        // reserved 77..127 for future managed ops
+        Op_TargetNearest          = 75, // CombatWorld snapshot: nearest entity to HookSource/Origin (FloatA=maxRange, 0=∞), excl. user+hookSrc → RegObj[Dst]
+        Op_TargetNearestPrecise   = 76, // Physics.OverlapSphereNonAlloc(HookSource/Origin, FloatA=radius): nearest combat entity → RegObj[Dst]
+        Op_SetSkillVar            = 77, // runner.SkillVars[program][A] = RegF[B]
+        Op_SetProjVar             = 78, // ctx.HookBinding.PersistentF[A] = RegF[B]
+        Op_DespawnProjectile      = 79, // ctx.Projectile?.Expire()
+        // reserved 80..127 for future managed ops
 
         Nop             = 0xFFFF, // no-op / TODO placeholder (e.g. stubbed projectile)
     }

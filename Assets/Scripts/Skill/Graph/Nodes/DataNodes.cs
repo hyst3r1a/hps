@@ -110,6 +110,54 @@ namespace ARPG.Graph
         }
     }
 
+    /// <summary>
+    /// Reads a named skill variable — a float that persists across all activations of this
+    /// skill on a single entity. Increments survive casting the skill again.
+    /// Use <see cref="SetSkillVariableNode"/> in a flow chain to write back.
+    /// </summary>
+    [Serializable]
+    [NodeInfo(NodeCategory.Data, "Get Skill Variable",
+        "Float: a named persistent counter/value that survives across skill casts on this entity. " +
+        "Pair with Set Skill Variable to read-modify-write (e.g. every-5th-shot counter).")]
+    public sealed class GetSkillVariableNode : SkillDataNode
+    {
+        [Tooltip("Variable name. Must match the name used in the paired Set Skill Variable node.")]
+        [SerializeField] private string variableName = "Counter";
+
+        public string VariableName => variableName;
+
+        public override string Title => $"SkillVar • {variableName}";
+
+        public override void DefinePorts(List<PortDescriptor> ports)
+        {
+            ports.Add(PortDescriptor.Out("value", "", PortType.Float));
+        }
+    }
+
+    /// <summary>
+    /// Reads a named projectile variable — a float that persists across all OnHit firings
+    /// of the SAME projectile instance. Resets to zero when the projectile is re-used from a pool.
+    /// Use <see cref="SetProjectileVariableNode"/> in a flow chain to write back.
+    /// </summary>
+    [Serializable]
+    [NodeInfo(NodeCategory.Data, "Get Projectile Variable",
+        "Float: a named counter/value stored on the current projectile. Survives multiple hits " +
+        "(pierce). Use inside an OnHit hook to track e.g. pierce count.")]
+    public sealed class GetProjectileVariableNode : SkillDataNode
+    {
+        [Tooltip("Variable name. Must match the name used in the paired Set Projectile Variable node.")]
+        [SerializeField] private string variableName = "HitCount";
+
+        public string VariableName => variableName;
+
+        public override string Title => $"ProjVar • {variableName}";
+
+        public override void DefinePorts(List<PortDescriptor> ports)
+        {
+            ports.Add(PortDescriptor.Out("value", "", PortType.Float));
+        }
+    }
+
     /// <summary>Combines two float inputs with an arithmetic operator.</summary>
     [Serializable]
     [NodeInfo(NodeCategory.Data, "Arithmetic", "Float: a (op) b — add/sub/mul/div/min/max.")]

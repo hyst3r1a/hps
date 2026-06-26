@@ -54,6 +54,7 @@ MonoBehaviour:
     ToPort: in
   subGraphs: []
   baked:
+    FormatVersion: 2
     Ops:
     - Code: 0
       Flags: 0
@@ -107,15 +108,30 @@ MonoBehaviour:
     Managed:
     - PrefabRef: -1
       AssetRef: -1
+      SpecRef: -1
       StringRef: -1
       SubProgram: -1
-      DefaultSpeed: 0
       DefaultLifetime: 0
       DefaultSpread: 0
       DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 1
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0.1
       RemoveTag: 0
       RemoveFromTarget: 0
       PoolCapacity: 0
@@ -126,15 +142,30 @@ MonoBehaviour:
       FloatB: 0
     - PrefabRef: -1
       AssetRef: -1
+      SpecRef: -1
       StringRef: -1
       SubProgram: -1
-      DefaultSpeed: 0
       DefaultLifetime: 0
       DefaultSpread: 0
       DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
       RemoveTag: 0
       RemoveFromTarget: 0
       PoolCapacity: 0
@@ -145,15 +176,30 @@ MonoBehaviour:
       FloatB: 2.5
     - PrefabRef: -1
       AssetRef: -1
+      SpecRef: -1
       StringRef: -1
       SubProgram: -1
-      DefaultSpeed: 0
       DefaultLifetime: 0
       DefaultSpread: 0
       DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
       RemoveTag: 0
       RemoveFromTarget: 0
       PoolCapacity: 0
@@ -164,15 +210,30 @@ MonoBehaviour:
       FloatB: 0
     - PrefabRef: -1
       AssetRef: -1
+      SpecRef: -1
       StringRef: -1
       SubProgram: -1
-      DefaultSpeed: 0
       DefaultLifetime: 0
       DefaultSpread: 0
       DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
       RemoveTag: 0
       RemoveFromTarget: 0
       PoolCapacity: 0
@@ -188,11 +249,13 @@ MonoBehaviour:
     RegCountI: 0
     RegCountObj: 0
     PoolCount: 0
+    PersistentCount: 0
+    ProjectilePersistentCount: 0
     Id: skill_dash
     Cooldown: 1
     MaxCharges: 1
     Targeting: 1
-    SourceHash: 163f5a7a16d363c9f24e40968a720cd0
+    SourceHash: 81c3551374b242a3d3ad6b895ddc2a3c
   references:
     version: 2
     RefIds:
@@ -211,6 +274,13 @@ MonoBehaviour:
         defaultDuration: 0.25
         stacking: 0
         applyToTarget: 0
+        maxStacks: 0
+        dotMode: 0
+        dotFraction: 0
+        dotInterval: 1
+        useLinkedModifier: 0
+        linkedStat: 0
+        linkedPerStack: 0.1
     - rid: 7876027730572083311
       type: {class: ModifyStatsNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:

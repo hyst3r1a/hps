@@ -23,7 +23,8 @@ using UnityEngine;
  *   "tags":        ["Projectile"],     // SkillTag values (see enum list below)
  *   "nodes": [
  *     { "type": "Event",          "id": "n1", "trigger": "OnActivate" },
- *     { "type": "SpawnProjectile","id": "n2", "defaultCount": 1, "defaultSpeed": 20.0, "defaultLifetime": 3.0, "defaultSpread": 0.0 },
+ *     { "type": "SpawnProjectile","id": "n2", "defaultCount": 1, "defaultSpread": 0.0, "formation": "Arc", "spawnOrigin": "Muzzle" }, // assign the ProjectileSpec in the Inspector
+ *     // speed/lifetime/pierce/despawn live on the ProjectileSpec asset; Target Nearest wires into the "target" port
  *     { "type": "DealDamage",     "id": "d1", "defaultMultiplier": 1.5 },
  *     { "type": "ApplyStatus",    "id": "a1", "tag": "Stunned", "defaultDuration": 2.0, "stacking": "Refresh", "applyToTarget": true },
  *     { "type": "RemoveStatus",   "id": "r1", "tag": "Slowed",  "removeFromTarget": false },

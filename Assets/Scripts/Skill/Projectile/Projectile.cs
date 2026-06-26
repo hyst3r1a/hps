@@ -39,6 +39,13 @@ namespace ARPG
         // Pool this projectile belongs to (null = destroy on expire, not pooled).
         private ProjectilePool _pool;
 
+        // Optional entity to skip on collision (e.g. the enemy this projectile was spawned inside).
+        private GameObject _ignoreEntity;
+
+        // When false, the projectile does NOT auto-expire on hit — the graph manages lifetime
+        // explicitly via the Despawn Projectile node.
+        private bool _despawnOnHit = true;
+
         private bool _initialized;
         private bool _expired;
 
@@ -73,7 +80,9 @@ namespace ARPG
             float chainRadius    = 8f,
             float homingStrength = 0f,
             ProjectileBinding binding = null,
-            ProjectilePool pool = null)
+            ProjectilePool pool = null,
+            GameObject ignoreEntity = null,
+            bool despawnOnHit = true)
         {
             Source = source;
             Damage = damage;
@@ -84,8 +93,22 @@ namespace ARPG
             _onTick      = onTick;
             _onCollision = onCollision;
             _onExpire    = onExpire;
-            _binding     = binding;
-            _pool        = pool;
+            _binding      = binding;
+            _pool         = pool;
+            _ignoreEntity = ignoreEntity;
+            _despawnOnHit = despawnOnHit;
+
+            // When spawning inside another entity's collider (e.g. SpawnOriginMode = HookSource),
+            // the physics engine applies depenetration impulses before OnCollisionEnter can filter
+            // them. Disable collision pairs outright so physics never sees the overlap.
+            if (ignoreEntity != null)
+            {
+                Collider[] selfCols   = GetComponentsInChildren<Collider>();
+                Collider[] ignoreCols = ignoreEntity.GetComponentsInChildren<Collider>();
+                foreach (Collider a in selfCols)
+                    foreach (Collider b in ignoreCols)
+                        Physics.IgnoreCollision(a, b, true);
+            }
 
             _pierceRemaining = pierceCount;
             _bounceRemaining = bounceCount;
@@ -94,9 +117,9 @@ namespace ARPG
             _homingStrength  = homingStrength;
 
             _hitRoots.Clear();
-            _age         = 0f;
-            _expired     = false;
-            _initialized = true;
+            _age          = 0f;
+            _expired      = false;
+            _initialized  = true;
 
             // Clear Rigidbody state so pooled re-use doesn't carry stale velocity/spin.
             if (_rb != null)
@@ -133,6 +156,7 @@ namespace ARPG
             Transform hitRoot = hit.transform.root;
 
             if (Source != null && hitRoot == Source.transform.root) return;
+            if (_ignoreEntity != null && hitRoot == _ignoreEntity.transform.root) return;
 
             Health worldHealth = CombatWorld.ResolveHealthView(hitRoot.gameObject.GetInstanceID());
             if (worldHealth == null)
@@ -159,16 +183,15 @@ namespace ARPG
             _hitRoots.Add(hitRoot);
 
             if (_binding != null)
-                _binding.Runner.RunHook(_binding, ProjectileHook.OnHit, worldHealth.gameObject);
-            else
-                _onCollision?.Invoke(this, hit.gameObject);
-
-            if (_chainRemaining > 0 && TryChain()) return;
-
-            if (_pierceRemaining > 0)
             {
-                _pierceRemaining--;
-                return;
+                _binding.Runner.RunHook(_binding, ProjectileHook.OnHit, worldHealth.gameObject, this);
+                if (!_despawnOnHit) return; // graph manages lifetime via Despawn Projectile node
+            }
+            else
+            {
+                _onCollision?.Invoke(this, hit.gameObject);
+                if (_chainRemaining > 0 && TryChain()) return;
+                if (_pierceRemaining > 0) { _pierceRemaining--; return; }
             }
 
             Expire();
@@ -206,12 +229,14 @@ namespace ARPG
             Collider[] nearby = Physics.OverlapSphere(transform.position, 20f);
             Transform  best   = null;
             float      bestDist = float.MaxValue;
+            Transform  ignoreRoot = _ignoreEntity != null ? _ignoreEntity.transform.root : null;
 
             foreach (Collider col in nearby)
             {
                 Transform root = col.transform.root;
                 if (_hitRoots.Contains(root)) continue;
                 if (Source != null && root == Source.transform.root) continue;
+                if (ignoreRoot != null && root == ignoreRoot) continue;
                 if (CombatWorld.ResolveHealthView(root.gameObject.GetInstanceID()) == null) continue;
 
                 float dist = (col.transform.position - transform.position).sqrMagnitude;
@@ -228,7 +253,7 @@ namespace ARPG
             transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, _homingStrength * dt);
         }
 
-        private void Expire()
+        public void Expire()
         {
             if (_expired) return;
             _expired = true;
@@ -237,6 +262,18 @@ namespace ARPG
                 _binding.Runner.RunHook(_binding, ProjectileHook.OnMiss, null);
             else
                 _onExpire?.Invoke(this);
+
+            // Re-enable collision pairs that were suppressed for the ignore entity so pooled
+            // re-use doesn't carry stale Physics.IgnoreCollision state into the next spawn.
+            if (_ignoreEntity != null)
+            {
+                Collider[] selfCols   = GetComponentsInChildren<Collider>();
+                Collider[] ignoreCols = _ignoreEntity.GetComponentsInChildren<Collider>();
+                foreach (Collider a in selfCols)
+                    foreach (Collider b in ignoreCols)
+                        if (a != null && b != null)
+                            Physics.IgnoreCollision(a, b, false);
+            }
 
             if (_pool != null)
                 _pool.Return(this);

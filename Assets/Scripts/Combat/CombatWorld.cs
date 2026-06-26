@@ -378,10 +378,11 @@ namespace ARPG
 
         /// <summary>
         /// Returns the nearest live entity to <paramref name="pos"/>, excluding
-        /// <paramref name="self"/>, using cached managed transforms (no PhysX, no GC).
-        /// <paramref name="maxRange"/> of 0 means unlimited. Main-thread only.
+        /// <paramref name="self"/> and (optionally) <paramref name="alsoExclude"/>, using cached
+        /// managed transforms (no PhysX, no GC). <paramref name="maxRange"/> of 0 means unlimited.
+        /// Main-thread only.
         /// </summary>
-        public static EntityId FindNearestEntity(EntityId self, Vector3 pos, float maxRange = 0f)
+        public static EntityId FindNearestEntity(EntityId self, Vector3 pos, float maxRange = 0f, EntityId alsoExclude = default)
         {
             int n = GetEntitySnapshot(s_nearestScratch);
             EntityId best = EntityId.Invalid;
@@ -392,6 +393,7 @@ namespace ARPG
             {
                 EntityId id = s_nearestScratch[i];
                 if (id.Index == self.Index) continue;
+                if (alsoExclude.IsValid && id.Index == alsoExclude.Index) continue;
                 if (!IsAlive(id) || s_isDead[id.Index]) continue;
 
                 GameObject go = GetGameObject(id);

@@ -57,15 +57,28 @@ namespace ARPG.Graph
     public struct ManagedOpData
     {
         // --- Managed refs (kept out of the blittable op stream) ---
-        public Projectile Prefab;        // for Op_SpawnProjectile
+        public Projectile Prefab;        // legacy generic slot (unused by the Spec-based spawn path)
         public UnityEngine.Object Asset; // generic slot for clips / VFX prefabs
+        public ProjectileSpec Spec;      // Op_SpawnProjectile / Op_CreatePool — projectile behavior + prefab
         public int SubProgram;           // index into SkillProgram.SubPrograms, or -1
 
-        // Default projectile values (Op_SpawnProjectile) — used when data-input ports are unconnected.
-        public float DefaultSpeed;
-        public float DefaultLifetime;
-        public float DefaultSpread;
-        public int   DefaultCount;
+        // Spawn volley shape (Op_SpawnProjectile / FromPool). Speed/lifetime/pierce/despawn come from Spec.
+        // Default* are used when the matching data-input port is unconnected (register index = -1).
+        public float               DefaultLifetime; // also reused as a generic lifetime by Op_SpawnVfx / Op_MeleeSwing
+        public float               DefaultSpread;
+        public int                 DefaultCount;
+        public ProjectileFormation Formation;
+        public float               BurstDelay;
+        public float               DefaultSpacing;
+        /// <summary>Float register holding the runtime count, or -1 to use DefaultCount.</summary>
+        public int                 CountReg;
+        /// <summary>Float register holding the runtime spread, or -1 to use DefaultSpread.</summary>
+        public int                 SpreadReg;
+        /// <summary>Float register holding the runtime spacing, or -1 to use DefaultSpacing.</summary>
+        public int                 SpacingReg;
+        /// <summary>Object register holding the resolved aim target, or -1 when the target port is unconnected.</summary>
+        public int                 TargetReg;
+        public SpawnOriginMode     SpawnOrigin;
 
         // Op_ApplyStatus — multiplier/duration always come from a register (baked const or data port).
         public StatusTag       ApplyTag;
@@ -114,17 +127,25 @@ namespace ARPG.Graph
     public struct ManagedOpDataBlittable
     {
         // --- Side-table indices (resolved at load). -1 = none. ---
-        public int PrefabRef;  // index into BakedSkillProgram.Assets  (Object[]) — the Projectile prefab
+        public int PrefabRef;  // index into BakedSkillProgram.Assets  (Object[]) — legacy Projectile prefab
         public int AssetRef;   // index into BakedSkillProgram.Assets  (Object[]) — generic clip/VFX
+        public int SpecRef;    // index into BakedSkillProgram.Assets  (Object[]) — the ProjectileSpec
         public int StringRef;  // index into BakedSkillProgram.Strings (string[]) — e.g. LogMessage
 
         // --- Pure-value fields (identical to ManagedOpData) ---
         public int SubProgram;
 
-        public float DefaultSpeed;
-        public float DefaultLifetime;
-        public float DefaultSpread;
-        public int   DefaultCount;
+        public float               DefaultLifetime;
+        public float               DefaultSpread;
+        public int                 DefaultCount;
+        public ProjectileFormation Formation;
+        public float               BurstDelay;
+        public float               DefaultSpacing;
+        public int                 CountReg;
+        public int                 SpreadReg;
+        public int                 SpacingReg;
+        public int                 TargetReg;
+        public SpawnOriginMode     SpawnOrigin;
 
         public StatusTag      ApplyTag;
         public StatusStacking Stacking;

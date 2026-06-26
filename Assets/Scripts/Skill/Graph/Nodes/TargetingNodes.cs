@@ -5,17 +5,22 @@ using UnityEngine;
 namespace ARPG.Graph
 {
     /// <summary>
-    /// Picks the nearest registered combat entity to the cast origin and sets the
-    /// activation's <b>aim direction</b> toward it, so a following Spawn Projectile in
-    /// the same flow fires at that enemy. Also sets ctx.Target.
+    /// Resolves the nearest registered combat entity and outputs it as a <b>Target</b>.
+    /// Wire the <c>target</c> output into a Spawn Projectile node's <c>Target</c> input; the
+    /// spawn then aims each projectile from its own origin toward that entity.
     ///
-    /// <b>Efficient</b> variant: iterates the CombatWorld entity snapshot using cached
-    /// transforms — no physics query, no allocation.
+    /// This is a pull-based <b>data</b> node (no flow ports): it is evaluated on demand when the
+    /// consuming spawn runs. Search is centered on <c>ctx.HookSource</c> (the hit enemy) when
+    /// inside a projectile hook, else on <c>ctx.Origin</c>; both the caster and the hook source
+    /// are excluded so a secondary shot picks a different enemy.
+    ///
+    /// <b>Fast</b> variant: snapshot scan of registered entities using cached transforms — no
+    /// physics query, no allocation.
     /// </summary>
     [Serializable]
-    [NodeInfo(NodeCategory.Utility, "Target Nearest (Fast)",
-        "Aims the next spawn at the nearest combat entity. Snapshot scan of registered " +
-        "entities — no PhysX. Max Range 0 = unlimited.")]
+    [NodeInfo(NodeCategory.Data, "Target Nearest (Fast)",
+        "Target: the nearest combat entity (excluding the caster and the just-hit enemy). " +
+        "Wire into a Spawn Projectile's Target input. Snapshot scan — no PhysX. Max Range 0 = unlimited.")]
     public sealed class TargetNearestNode : SkillNode
     {
         [Tooltip("Ignore entities farther than this. 0 = unlimited.")]
@@ -28,23 +33,22 @@ namespace ARPG.Graph
 
         public override void DefinePorts(List<PortDescriptor> ports)
         {
-            ports.Add(PortDescriptor.FlowIn());
-            ports.Add(PortDescriptor.FlowOut());
-            // Symbolic: marks that this node yields a target/aim for downstream nodes.
+            // Pure data node: a single Target output, evaluated on demand by the consumer.
             ports.Add(PortDescriptor.Out("target", "Target", PortType.Target));
         }
     }
 
     /// <summary>
-    /// Picks the nearest registered combat entity within a radius using
-    /// <see cref="Physics.OverlapSphereNonAlloc"/> and sets the activation's aim
-    /// direction toward it. <b>Precise</b> variant — range-culled by the physics
-    /// broadphase, into a reusable buffer.
+    /// Resolves the nearest registered combat entity within a radius using
+    /// <see cref="Physics.OverlapSphereNonAlloc"/> and outputs it as a <b>Target</b>.
+    /// <b>Precise</b> variant — range-culled by the physics broadphase, into a reusable buffer.
+    /// Same pull-based data semantics and reference/exclusion rules as
+    /// <see cref="TargetNearestNode"/>.
     /// </summary>
     [Serializable]
-    [NodeInfo(NodeCategory.Utility, "Target Nearest (Precise)",
-        "Aims the next spawn at the nearest combat entity within Radius using a PhysX " +
-        "overlap query (range-culled, reusable buffer).")]
+    [NodeInfo(NodeCategory.Data, "Target Nearest (Precise)",
+        "Target: nearest combat entity within Radius via a PhysX overlap query. " +
+        "Wire into a Spawn Projectile's Target input.")]
     public sealed class TargetNearestPreciseNode : SkillNode
     {
         [Tooltip("Physics overlap radius searched for candidates.")]
@@ -57,8 +61,6 @@ namespace ARPG.Graph
 
         public override void DefinePorts(List<PortDescriptor> ports)
         {
-            ports.Add(PortDescriptor.FlowIn());
-            ports.Add(PortDescriptor.FlowOut());
             ports.Add(PortDescriptor.Out("target", "Target", PortType.Target));
         }
     }

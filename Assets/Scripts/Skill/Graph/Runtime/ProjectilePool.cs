@@ -18,16 +18,24 @@ namespace ARPG.Graph
     {
         public readonly PoolType Type;
 
+        /// <summary>
+        /// The spec this pool's projectiles were built from. <see cref="SpawnProjectileFromPoolNode"/>
+        /// reads flight/hit behavior from here so the pooled instances behave identically to the
+        /// spec's prefab — prefab and Spec can never desync.
+        /// </summary>
+        public readonly ProjectileSpec Spec;
+
         private readonly Projectile        _prefab;
         private readonly Stack<Projectile> _free = new();
         private readonly Transform         _holder;
         private readonly int               _growStep;
 
-        public ProjectilePool(Projectile prefab, int initialCapacity, int growStep, Transform holder, PoolType type = PoolType.Projectile)
+        public ProjectilePool(Projectile prefab, int initialCapacity, int growStep, Transform holder, ProjectileSpec spec = null, PoolType type = PoolType.Projectile)
         {
             _prefab   = prefab;
             _holder   = holder;
             _growStep = Mathf.Max(1, growStep);
+            Spec      = spec;
             Type      = type;
 
             for (int i = 0; i < initialCapacity; i++)

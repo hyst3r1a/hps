@@ -47,6 +47,7 @@ namespace ARPG.Graph
                 SkillOp[]    ops     = program.Ops;
                 float[]      regF    = frame.RegF;
                 int[]        regI    = frame.RegI;
+                object[]     regObj  = frame.RegObj;
                 float[]      constF  = program.ConstF;
                 SkillContext  ctx     = frame.Ctx;
 
@@ -82,6 +83,20 @@ namespace ARPG.Graph
                                 ? CombatWorld.GetStatuses(ResolveTargetId(ctx))
                                 : ctx.Statuses;
                             regF[op.Dst] = sc != null ? sc.Count((StatusTag)op.A) : 0f;
+                            break;
+                        }
+
+                        case OpCode.GetSkillVar:
+                        {
+                            float[] sv = runner?.GetSkillVars(program);
+                            regF[op.Dst] = sv != null && op.A < sv.Length ? sv[op.A] : 0f;
+                            break;
+                        }
+
+                        case OpCode.GetProjVar:
+                        {
+                            float[] pv = ctx.HookBinding?.PersistentF;
+                            regF[op.Dst] = pv != null && op.A < pv.Length ? pv[op.A] : 0f;
                             break;
                         }
 
@@ -145,13 +160,31 @@ namespace ARPG.Graph
                             scheduler.Complete(frame);
                             return;
 
+                        case OpCode.Op_SetSkillVar:
+                        {
+                            float[] sv = runner?.GetSkillVars(program);
+                            if (sv != null && op.A < sv.Length) sv[op.A] = regF[op.B];
+                            break;
+                        }
+
+                        case OpCode.Op_SetProjVar:
+                        {
+                            float[] pv = ctx.HookBinding?.PersistentF;
+                            if (pv != null && op.A < pv.Length) pv[op.A] = regF[op.B];
+                            break;
+                        }
+
+                        case OpCode.Op_DespawnProjectile:
+                            ctx.Projectile?.Expire();
+                            break;
+
                         // --- Managed effects ---
 
                         case OpCode.Op_SpawnProjectile:
                         {
                             long _opT = Stopwatch.GetTimestamp();
                             using (s_spawnMarker.Auto())
-                                SpawnProjectiles(op, program, regF, ctx, runner);
+                                SpawnProjectiles(op, program, regF, regObj, ctx, runner);
                             SkillNodeTimings.Record(OpCode.Op_SpawnProjectile, Stopwatch.GetTimestamp() - _opT);
                             break;
                         }
@@ -267,53 +300,52 @@ namespace ARPG.Graph
 
                         case OpCode.Op_TargetNearest:
                         {
-                            if (ctx.Origin != null)
+                            // Reference point: the hit enemy when inside a hook, else the caster muzzle.
+                            Vector3 refPos = TargetRefPos(ctx, out bool hasRef);
+                            GameObject result = null;
+                            if (hasRef)
                             {
                                 ManagedOpData data = program.Managed[op.A];
                                 EntityId userId = ctx.User != null
                                     ? CombatWorld.Resolve(ctx.User.GetInstanceID())
                                     : EntityId.Invalid;
-                                EntityId nearest = CombatWorld.FindNearestEntity(
-                                    userId, ctx.Origin.position, data.FloatA);
-                                GameObject go = nearest.IsValid ? CombatWorld.GetGameObject(nearest) : null;
-                                if (go != null)
-                                {
-                                    ctx.SetAim(go.transform.position - ctx.Origin.position);
-                                    ctx.SetTarget(go);
-                                }
+                                EntityId hookId = ctx.HookSource != null
+                                    ? CombatWorld.Resolve(ctx.HookSource.GetInstanceID())
+                                    : EntityId.Invalid;
+                                EntityId nearest = CombatWorld.FindNearestEntity(userId, refPos, data.FloatA, hookId);
+                                result = nearest.IsValid ? CombatWorld.GetGameObject(nearest) : null;
                             }
+                            regObj[op.Dst] = result;
                             break;
                         }
 
                         case OpCode.Op_TargetNearestPrecise:
                         {
-                            if (ctx.Origin != null)
+                            Vector3 refPos = TargetRefPos(ctx, out bool hasRef);
+                            GameObject result = null;
+                            if (hasRef)
                             {
                                 ManagedOpData data = program.Managed[op.A];
-                                Vector3 origin = ctx.Origin.position;
-                                Transform userRoot = ctx.User != null ? ctx.User.transform.root : null;
+                                Transform userRoot = ctx.User       != null ? ctx.User.transform.root       : null;
+                                Transform hookRoot = ctx.HookSource != null ? ctx.HookSource.transform.root : null;
 
                                 int hitCount = Physics.OverlapSphereNonAlloc(
-                                    origin, data.FloatA, s_targetBuf, ~0, QueryTriggerInteraction.Ignore);
+                                    refPos, data.FloatA, s_targetBuf, ~0, QueryTriggerInteraction.Ignore);
 
                                 Transform best = null;
                                 float bestSqr = float.MaxValue;
                                 for (int i = 0; i < hitCount; i++)
                                 {
                                     Transform root = s_targetBuf[i].transform.root;
-                                    if (root == userRoot) continue;
+                                    if (root == userRoot || root == hookRoot) continue;
                                     if (CombatWorld.ResolveHealthView(root.gameObject.GetInstanceID()) == null) continue;
 
-                                    float d = (root.position - origin).sqrMagnitude;
+                                    float d = (root.position - refPos).sqrMagnitude;
                                     if (d < bestSqr) { bestSqr = d; best = root; }
                                 }
-
-                                if (best != null)
-                                {
-                                    ctx.SetAim(best.position - origin);
-                                    ctx.SetTarget(best.gameObject);
-                                }
+                                result = best != null ? best.gameObject : null;
                             }
+                            regObj[op.Dst] = result;
                             break;
                         }
 
@@ -340,12 +372,18 @@ namespace ARPG.Graph
                         case OpCode.Op_CreatePool:
                         {
                             ManagedOpData data = program.Managed[op.A];
-                            if (data.Prefab != null && data.PoolSlot >= 0 && data.PoolSlot < program.Pools.Length)
+                            if (data.Spec != null && data.Spec.Prefab != null &&
+                                data.PoolSlot >= 0 && data.PoolSlot < program.Pools.Length)
                             {
                                 Transform holder = runner != null ? runner.PoolHolder : null;
                                 program.Pools[data.PoolSlot] = new ProjectilePool(
-                                    data.Prefab, data.PoolCapacity, data.PoolGrowStep, holder);
+                                    data.Spec.Prefab, data.PoolCapacity, data.PoolGrowStep, holder, data.Spec);
                             }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                            else if (data.Spec == null || data.Spec.Prefab == null)
+                                UnityEngine.Debug.LogWarning(
+                                    "[SkillExecutor] Op_CreatePool: Create Object Pool node has no ProjectileSpec (or the Spec has no prefab). Assign one and re-bake.");
+#endif
                             break;
                         }
 
@@ -353,7 +391,7 @@ namespace ARPG.Graph
                         {
                             long _opT = Stopwatch.GetTimestamp();
                             using (s_spawnMarker.Auto())
-                                SpawnProjectilesFromPool(op, program, regF, ctx, runner);
+                                SpawnProjectilesFromPool(op, program, regF, regObj, ctx, runner);
                             SkillNodeTimings.Record(OpCode.Op_SpawnProjectileFromPool, Stopwatch.GetTimestamp() - _opT);
                             break;
                         }
@@ -456,62 +494,20 @@ namespace ARPG.Graph
             SkillOp op,
             SkillProgram program,
             float[] regF,
+            object[] regObj,
             SkillContext ctx,
             SkillGraphRunner runner)
         {
-            ManagedOpData data   = program.Managed[op.A];
-            Projectile    prefab = data.Prefab;
-            if (prefab == null)
+            ManagedOpData data = program.Managed[op.A];
+            ProjectileSpec spec = data.Spec;
+            if (spec == null || spec.Prefab == null)
             {
-                UnityEngine.Debug.LogWarning("[SkillExecutor] SpawnProjectile: prefab is null — assign a Projectile prefab to the SpawnProjectile node in the Skill Graph and re-bake.");
+                UnityEngine.Debug.LogWarning("[SkillExecutor] SpawnProjectile: no ProjectileSpec (or its prefab is null) — assign a ProjectileSpec to the Spawn Projectile node and re-bake.");
                 return;
             }
+            if (data.SpawnOrigin == SpawnOriginMode.Muzzle && ctx.Origin == null) return;
 
-            Transform origin = ctx.Origin;
-            if (origin == null) return;
-
-            // Resolve count / speed / spread from registers (fall back to baked defaults
-            // when the data port was unconnected and the register holds 0).
-            int   count  = Mathf.Max(1, (int)regF[op.Dst]);
-            if (count <= 1 && data.DefaultCount > 1) count = data.DefaultCount;
-
-            float speed  = regF[op.B] > 0f ? regF[op.B]   : data.DefaultSpeed;
-            float spread = regF[op.Flags] > 0f ? regF[op.Flags] : data.DefaultSpread;
-            float lifetime = data.DefaultLifetime > 0f ? data.DefaultLifetime : 3f;
-
-            // Build binding when a sub-program is wired up.
-            int subProgIdx = data.SubProgram;
-            bool hasBinding = runner != null &&
-                              subProgIdx >= 0 &&
-                              subProgIdx < program.SubPrograms.Length;
-
-            float baseDamage = ctx.Stats != null ? ctx.Stats.Damage : ctx.Damage;
-
-            // A targeting node may have overridden the spawn direction toward a chosen enemy.
-            Vector3 baseDir = ctx.HasAim ? ctx.AimDirection : ctx.Direction;
-
-            for (int i = 0; i < count; i++)
-            {
-                Vector3 dir = baseDir;
-
-                if (count > 1 && spread > 0f)
-                {
-                    float t     = (i / (float)(count - 1)) - 0.5f;
-                    float angle = t * spread;
-                    dir = Quaternion.AngleAxis(angle, Vector3.up) * dir;
-                }
-
-                if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
-
-                Quaternion rot  = Quaternion.LookRotation(dir.normalized, Vector3.up);
-                Projectile proj = Object.Instantiate(prefab, origin.position, rot);
-
-                ProjectileBinding binding = hasBinding
-                    ? new ProjectileBinding(program, subProgIdx, ctx, runner)
-                    : null;
-
-                proj.Initialize(ctx.User, baseDamage, speed, lifetime, binding: binding);
-            }
+            SpawnFromSpec(op, data, spec, null, program, regF, regObj, ctx, runner);
         }
 
         // ------------------------------------------------------------------ SpawnProjectilesFromPool --
@@ -520,6 +516,7 @@ namespace ARPG.Graph
             SkillOp op,
             SkillProgram program,
             float[] regF,
+            object[] regObj,
             SkillContext ctx,
             SkillGraphRunner runner)
         {
@@ -534,51 +531,216 @@ namespace ARPG.Graph
                     "and that the OnInit event chain has run.");
                 return;
             }
+            if (pool.Spec == null)
+            {
+                UnityEngine.Debug.LogWarning("[SkillExecutor] SpawnProjectileFromPool: the wired pool has no ProjectileSpec. Assign a Spec to the Create Object Pool node and re-bake.");
+                return;
+            }
+            if (data.SpawnOrigin == SpawnOriginMode.Muzzle && ctx.Origin == null) return;
 
-            Transform origin = ctx.Origin;
-            if (origin == null) return;
+            SpawnFromSpec(op, data, pool.Spec, pool, program, regF, regObj, ctx, runner);
+        }
 
-            int   count    = Mathf.Max(1, (int)regF[op.Dst]);
-            if (count <= 1 && data.DefaultCount > 1) count = data.DefaultCount;
+        // ------------------------------------------------------------------ Spawn core --
 
-            float speed    = regF[op.B]     > 0f ? regF[op.B]     : data.DefaultSpeed;
-            float spread   = regF[op.Flags] > 0f ? regF[op.Flags] : data.DefaultSpread;
-            float lifetime = data.DefaultLifetime > 0f ? data.DefaultLifetime : 3f;
+        // Resolves all volley parameters from the op + Spec, then drives SpawnFormation.
+        private static void SpawnFromSpec(
+            SkillOp op, ManagedOpData data, ProjectileSpec spec, ProjectilePool pool,
+            SkillProgram program, float[] regF, object[] regObj,
+            SkillContext ctx, SkillGraphRunner runner)
+        {
+            float countVal = data.CountReg  >= 0 ? regF[data.CountReg]  : data.DefaultCount;
+            int   count    = Mathf.Max(1, (int)countVal);
+            float spread   = data.SpreadReg  >= 0 ? regF[data.SpreadReg]  : data.DefaultSpread;
+            float spacing  = data.SpacingReg >= 0 ? regF[data.SpacingReg] : data.DefaultSpacing;
 
-            int  subProgIdx = data.SubProgram;
-            bool hasBinding = runner != null &&
-                              subProgIdx >= 0 &&
-                              subProgIdx < program.SubPrograms.Length;
+            // Explicit aim target (wired Target Nearest), else the hook/cast target.
+            GameObject target = data.TargetReg >= 0 ? regObj[data.TargetReg] as GameObject : ctx.Target;
+            // When spawning FROM the hit enemy (HookSource), ctx.Target IS that same enemy.
+            // AimFrom(hookEnemy.pos, hookEnemy, fallback) produces a zero vector → wrong direction.
+            // Clear the implicit target so we fall through to fallbackDir instead.
+            if (data.SpawnOrigin == SpawnOriginMode.HookSource && target == ctx.HookSource)
+                target = null;
 
+            bool hasBinding = runner != null && data.SubProgram >= 0 && data.SubProgram < program.SubPrograms.Length;
             float baseDamage = ctx.Stats != null ? ctx.Stats.Damage : ctx.Damage;
+            Vector3 fallbackDir = ctx.HasAim ? ctx.AimDirection : ctx.Direction;
+            Vector3 spawnPos = ResolveSpawnPos(data, ctx);
+            // HookSource origin implies the shot starts inside that entity — never let it self-hit.
+            GameObject ignore = data.SpawnOrigin == SpawnOriginMode.HookSource ? ctx.HookSource : null;
 
-            // A targeting node may have overridden the spawn direction toward a chosen enemy.
-            Vector3 baseDir = ctx.HasAim ? ctx.AimDirection : ctx.Direction;
+            SpawnFormation(count, spawnPos, target, fallbackDir, spread, spacing, data, spec, baseDamage,
+                ctx, program, runner, hasBinding, pool, ignore, program.ProjectilePersistentCount);
+        }
+
+        // ------------------------------------------------------------------ Formation helpers --
+
+        private static Vector3 ResolveSpawnPos(ManagedOpData data, SkillContext ctx)
+        {
+            if (data.SpawnOrigin == SpawnOriginMode.HookSource && ctx.HookSource != null)
+                return ctx.HookSource.transform.position;
+            return ctx.Origin != null ? ctx.Origin.position : Vector3.zero;
+        }
+
+        // Direction from an origin toward a target (flattened to XZ), falling back when there is none.
+        private static Vector3 AimFrom(Vector3 origin, GameObject target, Vector3 fallback)
+        {
+            if (target != null)
+            {
+                Vector3 d = target.transform.position - origin;
+                d.y = 0f;
+                if (d.sqrMagnitude > 0.0001f) return d.normalized;
+            }
+            Vector3 fb = fallback; fb.y = 0f;
+            return fb.sqrMagnitude > 0.0001f ? fb.normalized : Vector3.forward;
+        }
+
+        // Carry-data for one pending projectile (used when burstDelay > 0). Stores a snapshot of
+        // the resolved direction/origin so the burst fires the same volley shape over time.
+        private struct PendingSpawn
+        {
+            public Vector3           Dir;
+            public Vector3           Origin;
+            public float             BaseDamage;
+            public GameObject        Source;
+            public ProjectileBinding Binding;
+            public ProjectileSpec    Spec;
+            public ProjectilePool    Pool;          // non-null → pool.Get, else Instantiate spec.Prefab
+            public GameObject        IgnoreEntity;
+        }
+
+        private static void SpawnFormation(
+            int count, Vector3 spawnPos, GameObject target, Vector3 fallbackDir,
+            float spread, float spacing, ManagedOpData data, ProjectileSpec spec, float baseDamage,
+            SkillContext ctx, SkillProgram program, SkillGraphRunner runner, bool hasBinding,
+            ProjectilePool pool, GameObject ignoreEntity, int projPersistentCount)
+        {
+            // Volley-wide aim (from the spawn center) — used by Parallel for a shared direction
+            // and to derive the lateral 'right' vector.
+            Vector3 aim0 = AimFrom(spawnPos, target, fallbackDir);
+            Vector3 right = Vector3.Cross(Vector3.up, aim0);
+            if (right.sqrMagnitude < 0.0001f) right = Vector3.right;
+            else right.Normalize();
+
+            bool burst = data.BurstDelay > 0f && count > 1 && runner != null;
+            PendingSpawn[] pending = burst ? new PendingSpawn[count - 1] : null;
 
             for (int i = 0; i < count; i++)
             {
-                Vector3 dir = baseDir;
+                Vector3 origin = spawnPos;
+                Vector3 dir;
 
-                if (count > 1 && spread > 0f)
+                switch (data.Formation)
                 {
-                    float t     = (i / (float)(count - 1)) - 0.5f;
-                    dir = Quaternion.AngleAxis(t * spread, Vector3.up) * dir;
+                    case ProjectileFormation.Arc:
+                    {
+                        Vector3 aim = AimFrom(origin, target, fallbackDir);
+                        float angle = (count > 1 && spread > 0f) ? ((i / (float)(count - 1)) - 0.5f) * spread : 0f;
+                        dir = angle != 0f ? Quaternion.AngleAxis(angle, Vector3.up) * aim : aim;
+                        break;
+                    }
+
+                    case ProjectileFormation.Scatter:
+                    {
+                        Vector3 aim = AimFrom(origin, target, fallbackDir);
+                        float angle = spread > 0f ? (UnityEngine.Random.value * 2f - 1f) * spread * 0.5f : 0f;
+                        dir = angle != 0f ? Quaternion.AngleAxis(angle, Vector3.up) * aim : aim;
+                        break;
+                    }
+
+                    case ProjectileFormation.Radial:
+                    {
+                        // Omnidirectional burst around the spawn point; the aim target is intentionally
+                        // ignored. Spacing places origins on a ring of that radius.
+                        dir = Quaternion.AngleAxis(360f / count * i, Vector3.up) * (aim0);
+                        if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
+                        dir.Normalize();
+                        if (spacing > 0f) origin = spawnPos + dir * spacing;
+                        break;
+                    }
+
+                    case ProjectileFormation.Parallel:
+                        // All shots share aim0; origins fan out laterally.
+                        origin = spawnPos + right * ((i - (count - 1) * 0.5f) * spacing);
+                        dir = aim0;
+                        break;
+
+                    default:
+                        dir = AimFrom(origin, target, fallbackDir);
+                        break;
                 }
 
                 if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
-
-                Quaternion rot  = Quaternion.LookRotation(dir.normalized, Vector3.up);
-                Projectile proj = pool.Get(origin.position, rot);
+                dir.Normalize();
 
                 ProjectileBinding binding = hasBinding
-                    ? new ProjectileBinding(program, subProgIdx, ctx, runner)
+                    ? new ProjectileBinding(program, data.SubProgram, ctx, runner, projPersistentCount)
                     : null;
 
-                proj.Initialize(ctx.User, baseDamage, speed, lifetime, binding: binding, pool: pool);
+                if (burst && i > 0)
+                {
+                    pending[i - 1] = new PendingSpawn
+                    {
+                        Dir = dir, Origin = origin, BaseDamage = baseDamage, Source = ctx.User,
+                        Binding = binding, Spec = spec, Pool = pool, IgnoreEntity = ignoreEntity,
+                    };
+                }
+                else
+                {
+                    FireSpawn(spec, dir, origin, baseDamage, ctx.User, binding, pool, ignoreEntity);
+                }
+            }
+
+            if (burst)
+                runner.StartCoroutine(DoBurstSpawn(pending, data.BurstDelay));
+        }
+
+        // Instantiates (or pools) one projectile and applies the Spec's flight/hit behavior.
+        private static void FireSpawn(
+            ProjectileSpec spec, Vector3 dir, Vector3 origin,
+            float baseDamage, GameObject source, ProjectileBinding binding,
+            ProjectilePool pool, GameObject ignoreEntity)
+        {
+            if (spec == null || spec.Prefab == null) return;
+
+            Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
+            Projectile p = pool != null ? pool.Get(origin, rot) : Object.Instantiate(spec.Prefab, origin, rot);
+            if (p == null) return;
+
+            p.Initialize(
+                source, baseDamage, spec.Speed, spec.Lifetime,
+                pierceCount:    spec.PierceCount,
+                bounceCount:    spec.BounceCount,
+                chainCount:     spec.ChainCount,
+                chainRadius:    spec.ChainRadius,
+                homingStrength: spec.HomingStrength,
+                binding:        binding,
+                pool:           pool,
+                ignoreEntity:   ignoreEntity,
+                despawnOnHit:   spec.DespawnOnHit);
+        }
+
+        private static System.Collections.IEnumerator DoBurstSpawn(PendingSpawn[] spawns, float delay)
+        {
+            var wait = new UnityEngine.WaitForSeconds(delay);
+            foreach (PendingSpawn s in spawns)
+            {
+                yield return wait;
+                FireSpawn(s.Spec, s.Dir, s.Origin, s.BaseDamage, s.Source, s.Binding, s.Pool, s.IgnoreEntity);
             }
         }
 
         // ------------------------------------------------------------------ Helpers --
+
+        // Reference point a Target Nearest query searches from: the hit enemy inside a hook,
+        // otherwise the caster's muzzle. hasRef is false when neither is available.
+        private static Vector3 TargetRefPos(SkillContext ctx, out bool hasRef)
+        {
+            if (ctx.HookSource != null) { hasRef = true; return ctx.HookSource.transform.position; }
+            if (ctx.Origin     != null) { hasRef = true; return ctx.Origin.position; }
+            hasRef = false;
+            return Vector3.zero;
+        }
 
         // Resolves which entity receives a status — user or target based on the flag.
         private static EntityId ResolveStatusTargetId(SkillContext ctx, bool preferTarget)

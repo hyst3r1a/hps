@@ -40,6 +40,12 @@ namespace ARPG.Graph
         public readonly int MaxCharges;
         public readonly SkillTargeting Targeting;
 
+        // --- Persistent variable array sizes (allocated per entity by SkillGraphRunner) ---
+        /// <summary>Number of per-skill float slots. Use GetSkillVariable/SetSkillVariable nodes.</summary>
+        public readonly int PersistentCount;
+        /// <summary>Number of per-projectile float slots. Use GetProjectileVariable/SetProjectileVariable nodes.</summary>
+        public readonly int ProjectilePersistentCount;
+
         public SkillProgram(
             SkillOp[] ops,
             float[] constF,
@@ -54,7 +60,9 @@ namespace ARPG.Graph
             float cooldown,
             int maxCharges,
             SkillTargeting targeting,
-            int poolCount = 0)
+            int poolCount = 0,
+            int persistentCount = 0,
+            int projectilePersistentCount = 0)
         {
             Ops = ops;
             ConstF = constF;
@@ -70,6 +78,8 @@ namespace ARPG.Graph
             MaxCharges = maxCharges;
             Targeting = targeting;
             Pools = new ProjectilePool[poolCount];
+            PersistentCount = persistentCount;
+            ProjectilePersistentCount = projectilePersistentCount;
         }
 
         /// <summary>
@@ -83,21 +93,37 @@ namespace ARPG.Graph
         {
             if (b == null || b.IsEmpty) return null;
 
+            // Reject stale blobs from an older field layout: their new int fields deserialize to 0
+            // (not -1), which would mis-index the side-tables. Returning null makes the loader
+            // re-bake from the graph nodes, so older skills self-heal on first load.
+            if (b.FormatVersion != BakedSkillProgram.CurrentFormatVersion) return null;
+
+            UnityEngine.Object[] assets = b.Assets ?? System.Array.Empty<UnityEngine.Object>();
+            string[]             strs   = b.Strings ?? System.Array.Empty<string>();
+
             var managed = new ManagedOpData[b.Managed.Length];
             for (int i = 0; i < b.Managed.Length; i++)
             {
                 ManagedOpDataBlittable m = b.Managed[i];
                 managed[i] = new ManagedOpData
                 {
-                    Prefab     = m.PrefabRef >= 0 ? b.Assets[m.PrefabRef] as Projectile : null,
-                    Asset      = m.AssetRef  >= 0 ? b.Assets[m.AssetRef]               : null,
-                    LogMessage = m.StringRef >= 0 ? b.Strings[m.StringRef]             : null,
+                    Prefab     = InRange(m.PrefabRef, assets.Length) ? assets[m.PrefabRef] as Projectile     : null,
+                    Asset      = InRange(m.AssetRef,  assets.Length) ? assets[m.AssetRef]                     : null,
+                    Spec       = InRange(m.SpecRef,   assets.Length) ? assets[m.SpecRef] as ProjectileSpec    : null,
+                    LogMessage = InRange(m.StringRef, strs.Length)   ? strs[m.StringRef]                      : null,
 
                     SubProgram      = m.SubProgram,
-                    DefaultSpeed    = m.DefaultSpeed,
                     DefaultLifetime = m.DefaultLifetime,
                     DefaultSpread   = m.DefaultSpread,
                     DefaultCount    = m.DefaultCount,
+                    Formation       = m.Formation,
+                    BurstDelay      = m.BurstDelay,
+                    DefaultSpacing  = m.DefaultSpacing,
+                    CountReg        = m.CountReg,
+                    SpreadReg       = m.SpreadReg,
+                    SpacingReg      = m.SpacingReg,
+                    TargetReg       = m.TargetReg,
+                    SpawnOrigin     = m.SpawnOrigin,
 
                     ApplyTag      = m.ApplyTag,
                     Stacking      = m.Stacking,
@@ -129,8 +155,12 @@ namespace ARPG.Graph
                 managed, b.SubPrograms,
                 b.RegCountF, b.RegCountI, b.RegCountObj,
                 b.Id, b.Cooldown, b.MaxCharges, b.Targeting,
-                b.PoolCount);
+                poolCount:                  b.PoolCount,
+                persistentCount:            b.PersistentCount,
+                projectilePersistentCount:  b.ProjectilePersistentCount);
         }
+
+        private static bool InRange(int idx, int len) => idx >= 0 && idx < len;
 
         /// <summary>Entry op index for a trigger, or -1 if the program does not handle it.</summary>
         public int EntryFor(SkillTrigger trigger)

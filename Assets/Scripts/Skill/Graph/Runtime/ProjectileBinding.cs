@@ -31,16 +31,26 @@ namespace ARPG.Graph
         /// <summary>Host that owns the frame pool and scheduler — required to execute hooks.</summary>
         public readonly SkillGraphRunner Runner;
 
+        /// <summary>
+        /// Per-projectile float variables. Live for the projectile's lifetime; shared across all
+        /// OnHit firings of this same projectile instance. Use GetProjectileVariable/SetProjectileVariable
+        /// nodes to read/write (e.g. a pierce counter).
+        /// Sized to <see cref="SkillProgram.ProjectilePersistentCount"/>; empty array when none are used.
+        /// </summary>
+        public readonly float[] PersistentF;
+
         public ProjectileBinding(
             SkillProgram program,
             int subProgramIndex,
             SkillContext sourceCtx,
-            SkillGraphRunner runner)
+            SkillGraphRunner runner,
+            int persistentCount = 0)
         {
-            Program        = program;
+            Program         = program;
             SubProgramIndex = subProgramIndex;
-            SourceCtx      = sourceCtx;
-            Runner         = runner;
+            SourceCtx       = sourceCtx;
+            Runner          = runner;
+            PersistentF     = persistentCount > 0 ? new float[persistentCount] : System.Array.Empty<float>();
         }
     }
 }

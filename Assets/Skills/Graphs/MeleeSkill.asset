@@ -43,6 +43,7 @@ MonoBehaviour:
     ToPort: targets
   subGraphs: []
   baked:
+    FormatVersion: 2
     Ops:
     - Code: 40
       Flags: 0
@@ -81,15 +82,30 @@ MonoBehaviour:
     Managed:
     - PrefabRef: -1
       AssetRef: -1
+      SpecRef: -1
       StringRef: -1
       SubProgram: -1
-      DefaultSpeed: 0
       DefaultLifetime: 0
       DefaultSpread: 0
       DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
       RemoveTag: 0
       RemoveFromTarget: 0
       PoolCapacity: 0
@@ -100,15 +116,30 @@ MonoBehaviour:
       FloatB: 0
     - PrefabRef: -1
       AssetRef: -1
+      SpecRef: -1
       StringRef: 0
       SubProgram: 0
-      DefaultSpeed: 0
       DefaultLifetime: 0.2
       DefaultSpread: 0
       DefaultCount: 0
+      Formation: 0
+      BurstDelay: 0
+      DefaultSpacing: 0
+      CountReg: 0
+      SpreadReg: 0
+      SpacingReg: 0
+      TargetReg: 0
+      SpawnOrigin: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
+      MaxStacks: 0
+      DotMode: 0
+      DotFraction: 0
+      DotInterval: 0
+      HasLinkedMod: 0
+      LinkedStat: 0
+      LinkedPerStack: 0
       RemoveTag: 0
       RemoveFromTarget: 0
       PoolCapacity: 0
@@ -130,11 +161,13 @@ MonoBehaviour:
     RegCountI: 0
     RegCountObj: 0
     PoolCount: 0
+    PersistentCount: 0
+    ProjectilePersistentCount: 0
     Id: skill_melee
     Cooldown: 0.5
     MaxCharges: 1
     Targeting: 1
-    SourceHash: acbc74ec92a8dc6ab3eafe9a661f7ffc
+    SourceHash: bf891bbda4310ab8755aca008796c64f
   references:
     version: 2
     RefIds:

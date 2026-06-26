@@ -176,6 +176,7 @@ namespace ARPG
                         StatusController sc = CombatWorld.GetStatuses(id);
                         if (sc != null)
                         {
+                          
                             // Snapshot DoTs resolve their per-tick damage from the owner's
                             // damage now, at application; live DoTs resolve it each tick.
                             float snapshot = cmd.Mode == DotMode.Snapshot
@@ -186,6 +187,10 @@ namespace ARPG
                                 cmd.Tag, cmd.Duration, cmd.Stacking,
                                 cmd.Mode, cmd.DotFraction, snapshot, cmd.Source, cmd.DotInterval,
                                 cmd.MaxStacks, cmd.HasLinkedMod, cmd.LinkedStat, cmd.LinkedPerStack));
+                        }
+                    else
+                        {
+                            Debug.LogWarning($"[FlushManagedSim] ApplyStatus: no StatusController for entity {id.Index} — add one to the target.");
                         }
                         break;
                     }
