@@ -151,11 +151,11 @@ MonoBehaviour:
       StringRef: -1
       SubProgram: 0
       DefaultLifetime: 0
-      DefaultSpread: 0
+      DefaultSpread: 36
       DefaultCount: 1
       Formation: 2
       BurstDelay: 0
-      DefaultSpacing: 36
+      DefaultSpacing: 0
       CountReg: 1
       SpreadReg: -1
       SpacingReg: -1
@@ -232,7 +232,7 @@ MonoBehaviour:
     Cooldown: 0.5
     MaxCharges: 1
     Targeting: 1
-    SourceHash: b8dd875ddffe9b3d70dff80fd3c665e1
+    SourceHash: d532585a6ad98c0dc525feb7989c3363
   references:
     version: 2
     RefIds:
@@ -259,9 +259,9 @@ MonoBehaviour:
         guid: 0fe060320fd94145bb2d9a3316badee1
         position: {x: 86, y: -223.33333}
         defaultCount: 1
-        defaultSpread: 0
+        defaultSpread: 36
         formation: 2
-        defaultSpacing: 36
+        defaultSpacing: 0
         burstDelay: 0
         spawnOrigin: 0
     - rid: 7876027730572083302

@@ -1,0 +1,95 @@
+﻿{
+  "id": "skill_omni",
+  "displayName": "Shoot",
+  "cooldown": 0.5,
+  "maxCharges": 1,
+  "targeting": "Targeted",
+  "tags": [],
+  "nodes": [
+    {
+      "type": "Event",
+      "id": "62f8cdcc097448f0a66f0c63411361ff",
+      "x": -160.666672,
+      "y": -374.6667,
+      "trigger": "OnActivate"
+    },
+    {
+      "type": "ProjectileHook",
+      "id": "6c242baa7845403e9d18cfa55da21b72",
+      "x": 488.666656,
+      "y": -196.666656
+    },
+    {
+      "type": "DealDamage",
+      "id": "cc9509a221cf4ac0ae94063094a92dfb",
+      "x": 690.6667,
+      "y": -196.666656,
+      "defaultMultiplier": 1.0
+    },
+    {
+      "type": "SpawnProjectileFromPool",
+      "id": "0fe060320fd94145bb2d9a3316badee1",
+      "x": 86.0,
+      "y": -223.333328,
+      "defaultCount": 1,
+      "defaultSpread": 0.0,
+      "formation": "Radial",
+      "defaultSpacing": 0.0,
+      "burstDelay": 0.0,
+      "spawnOrigin": "Muzzle"
+    },
+    {
+      "type": "Event",
+      "id": "ee3a6e22e46848878776abf019789cc0",
+      "x": -813.3333,
+      "y": -223.333328,
+      "trigger": "OnInit"
+    },
+    {
+      "type": "CreateObjectPool",
+      "id": "0d1052a2c5c24ab4929bcdda93031b87",
+      "x": -553.3333,
+      "y": -222.666656,
+      "poolType": "Projectile",
+      "poolCapacity": 10,
+      "growStep": 4
+    },
+    {
+      "type": "Constant",
+      "id": "0f6f23ab248842449ba92c2cdb62b0a9",
+      "x": -196.0,
+      "y": -137.333328,
+      "value": 10.0
+    }
+  ],
+  "edges": [
+    {
+      "from": "6c242baa7845403e9d18cfa55da21b72.out",
+      "to": "cc9509a221cf4ac0ae94063094a92dfb.in"
+    },
+    {
+      "from": "6c242baa7845403e9d18cfa55da21b72.target",
+      "to": "cc9509a221cf4ac0ae94063094a92dfb.targets"
+    },
+    {
+      "from": "62f8cdcc097448f0a66f0c63411361ff.out",
+      "to": "0fe060320fd94145bb2d9a3316badee1.in"
+    },
+    {
+      "from": "0fe060320fd94145bb2d9a3316badee1.hookOnHit",
+      "to": "6c242baa7845403e9d18cfa55da21b72.in"
+    },
+    {
+      "from": "ee3a6e22e46848878776abf019789cc0.out",
+      "to": "0d1052a2c5c24ab4929bcdda93031b87.in"
+    },
+    {
+      "from": "0d1052a2c5c24ab4929bcdda93031b87.pool",
+      "to": "0fe060320fd94145bb2d9a3316badee1.pool"
+    },
+    {
+      "from": "0f6f23ab248842449ba92c2cdb62b0a9.value",
+      "to": "0fe060320fd94145bb2d9a3316badee1.count"
+    }
+  ]
+}
