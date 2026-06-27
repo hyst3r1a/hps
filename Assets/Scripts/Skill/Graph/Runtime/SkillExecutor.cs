@@ -49,7 +49,7 @@ namespace ARPG.Graph
                 int[]        regI    = frame.RegI;
                 object[]     regObj  = frame.RegObj;
                 float[]      constF  = program.ConstF;
-                SkillContext  ctx     = frame.Ctx;
+                ref SkillContext ctx = ref frame.Ctx;  // alias — mutations go directly to the frame
 
                 int pc = startPc;
 
@@ -89,16 +89,13 @@ namespace ARPG.Graph
                         case OpCode.GetSkillVar:
                         {
                             float[] sv = runner?.GetSkillVars(program);
-                            regF[op.Dst] = sv != null && op.A < sv.Length ? sv[op.A] : 0f;
+                            float raw = sv != null && op.A < sv.Length ? sv[op.A] : 0f;
+                            StoreVarGet(op, raw, regF, regI);
                             break;
                         }
 
                         case OpCode.GetProjVar:
-                        {
-                            float[] pv = ctx.HookBinding?.PersistentF;
-                            regF[op.Dst] = pv != null && op.A < pv.Length ? pv[op.A] : 0f;
-                            break;
-                        }
+                            break; // removed — projectile-scope variables no longer exist
 
                         case OpCode.Add: regF[op.Dst] = regF[op.A] + regF[op.B]; break;
                         case OpCode.Sub: regF[op.Dst] = regF[op.A] - regF[op.B]; break;
@@ -130,6 +127,15 @@ namespace ARPG.Graph
                         case OpCode.TargetHasStatus:
                             regI[op.Dst] = ResolveTargetHasStatus(ctx, (StatusTag)op.A) ? 1 : 0;
                             break;
+
+                        case OpCode.HitHasTag:
+                        {
+                            CombatTag tags = ctx.Target != null
+                                ? CombatWorld.GetTags(ctx.Target.GetInstanceID())
+                                : CombatTag.None;
+                            regI[op.Dst] = (tags & (CombatTag)op.A) != 0 ? 1 : 0;
+                            break;
+                        }
 
                         case OpCode.GearModAvail:
                             regI[op.Dst] = 0; // Phase 1 stub
@@ -163,31 +169,29 @@ namespace ARPG.Graph
                         case OpCode.Op_SetSkillVar:
                         {
                             float[] sv = runner?.GetSkillVars(program);
-                            if (sv != null && op.A < sv.Length) sv[op.A] = regF[op.B];
+                            if (sv != null && op.A < sv.Length) sv[op.A] = LoadVarSet(op, regF, regI);
                             break;
                         }
 
                         case OpCode.Op_SetProjVar:
-                        {
-                            float[] pv = ctx.HookBinding?.PersistentF;
-                            if (pv != null && op.A < pv.Length) pv[op.A] = regF[op.B];
-                            break;
-                        }
+                            break; // removed — projectile-scope variables no longer exist
 
                         case OpCode.Op_DespawnProjectile:
                             ctx.Projectile?.Expire();
                             break;
 
+                        case OpCode.Op_SetProjectileScale:
+                            ctx.Projectile?.SetScale(regF[op.B]);
+                            break;
+
+                        case OpCode.Op_SetProjectileSpeed:
+                            ctx.Projectile?.SetSpeed(regF[op.B]);
+                            break;
+
                         // --- Managed effects ---
 
                         case OpCode.Op_SpawnProjectile:
-                        {
-                            long _opT = Stopwatch.GetTimestamp();
-                            using (s_spawnMarker.Auto())
-                                SpawnProjectiles(op, program, regF, regObj, ctx, runner);
-                            SkillNodeTimings.Record(OpCode.Op_SpawnProjectile, Stopwatch.GetTimestamp() - _opT);
-                            break;
-                        }
+                            break; // removed — use SpawnProjectileFromPool (all graph projectiles must be pooled)
 
                         // --- Hot inline effects (no virtual dispatch) ---
 
@@ -569,8 +573,30 @@ namespace ARPG.Graph
             // HookSource origin implies the shot starts inside that entity — never let it self-hit.
             GameObject ignore = data.SpawnOrigin == SpawnOriginMode.HookSource ? ctx.HookSource : null;
 
-            SpawnFormation(count, spawnPos, target, fallbackDir, spread, spacing, data, spec, baseDamage,
-                ctx, program, runner, hasBinding, pool, ignore, program.ProjectilePersistentCount);
+            // Per-spawn flight params: a Load Spec override register wins, else the Spec's value.
+            // Resolved here while regF is live, then carried into FireSpawn (incl. delayed bursts).
+            var flight = new FlightParams
+            {
+                Speed    = data.SpeedReg    >= 0 ? regF[data.SpeedReg]    : spec.Speed,
+                Scale    = data.ScaleReg    >= 0 ? regF[data.ScaleReg]    : spec.Scale,
+                Lifetime = data.LifetimeReg >= 0 ? regF[data.LifetimeReg] : spec.Lifetime,
+                Homing   = data.HomingReg   >= 0 ? regF[data.HomingReg]   : spec.HomingStrength,
+                Bounce   = data.BounceReg   >= 0 ? Mathf.RoundToInt(regF[data.BounceReg]) : spec.BounceCount,
+            };
+
+            SpawnFormation(count, spawnPos, target, fallbackDir, spread, spacing, data, spec, flight, baseDamage,
+                ctx, program, runner, hasBinding, pool, ignore, runner?.Scheduler);
+        }
+
+        // Per-spawn flight values after applying Load Spec overrides. Captured at spawn time so a
+        // delayed burst fires with the same resolved values (registers are gone by then).
+        internal struct FlightParams
+        {
+            public float Speed;
+            public float Scale;
+            public float Lifetime;
+            public float Homing;
+            public int   Bounce;
         }
 
         // ------------------------------------------------------------------ Formation helpers --
@@ -595,35 +621,18 @@ namespace ARPG.Graph
             return fb.sqrMagnitude > 0.0001f ? fb.normalized : Vector3.forward;
         }
 
-        // Carry-data for one pending projectile (used when burstDelay > 0). Stores a snapshot of
-        // the resolved direction/origin so the burst fires the same volley shape over time.
-        private struct PendingSpawn
-        {
-            public Vector3           Dir;
-            public Vector3           Origin;
-            public float             BaseDamage;
-            public GameObject        Source;
-            public ProjectileBinding Binding;
-            public ProjectileSpec    Spec;
-            public ProjectilePool    Pool;          // non-null → pool.Get, else Instantiate spec.Prefab
-            public GameObject        IgnoreEntity;
-        }
-
         private static void SpawnFormation(
             int count, Vector3 spawnPos, GameObject target, Vector3 fallbackDir,
-            float spread, float spacing, ManagedOpData data, ProjectileSpec spec, float baseDamage,
+            float spread, float spacing, ManagedOpData data, ProjectileSpec spec, FlightParams flight, float baseDamage,
             SkillContext ctx, SkillProgram program, SkillGraphRunner runner, bool hasBinding,
-            ProjectilePool pool, GameObject ignoreEntity, int projPersistentCount)
+            ProjectilePool pool, GameObject ignoreEntity, SkillScheduler scheduler)
         {
-            // Volley-wide aim (from the spawn center) — used by Parallel for a shared direction
-            // and to derive the lateral 'right' vector.
             Vector3 aim0 = AimFrom(spawnPos, target, fallbackDir);
             Vector3 right = Vector3.Cross(Vector3.up, aim0);
             if (right.sqrMagnitude < 0.0001f) right = Vector3.right;
             else right.Normalize();
 
-            bool burst = data.BurstDelay > 0f && count > 1 && runner != null;
-            PendingSpawn[] pending = burst ? new PendingSpawn[count - 1] : null;
+            bool burst = data.BurstDelay > 0f && count > 1 && scheduler != null;
 
             for (int i = 0; i < count; i++)
             {
@@ -650,9 +659,7 @@ namespace ARPG.Graph
 
                     case ProjectileFormation.Radial:
                     {
-                        // Omnidirectional burst around the spawn point; the aim target is intentionally
-                        // ignored. Spacing places origins on a ring of that radius.
-                        dir = Quaternion.AngleAxis(360f / count * i, Vector3.up) * (aim0);
+                        dir = Quaternion.AngleAxis(360f / count * i, Vector3.up) * aim0;
                         if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
                         dir.Normalize();
                         if (spacing > 0f) origin = spawnPos + dir * spacing;
@@ -660,7 +667,6 @@ namespace ARPG.Graph
                     }
 
                     case ProjectileFormation.Parallel:
-                        // All shots share aim0; origins fan out laterally.
                         origin = spawnPos + right * ((i - (count - 1) * 0.5f) * spacing);
                         dir = aim0;
                         break;
@@ -673,64 +679,78 @@ namespace ARPG.Graph
                 if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
                 dir.Normalize();
 
-                ProjectileBinding binding = hasBinding
-                    ? new ProjectileBinding(program, data.SubProgram, ctx, runner, projPersistentCount)
-                    : null;
-
                 if (burst && i > 0)
                 {
-                    pending[i - 1] = new PendingSpawn
+                    // Queue delayed shots into the scheduler — no coroutine, no array allocation.
+                    scheduler.AddBurst(new PendingSpawn
                     {
                         Dir = dir, Origin = origin, BaseDamage = baseDamage, Source = ctx.User,
-                        Binding = binding, Spec = spec, Pool = pool, IgnoreEntity = ignoreEntity,
-                    };
+                        Program = program, SubProgramIndex = data.SubProgram, Ctx = ctx,
+                        Runner = runner, HasBinding = hasBinding,
+                        Spec = spec, Flight = flight, Pool = pool, IgnoreEntity = ignoreEntity,
+                    }, data.BurstDelay * i);
                 }
                 else
                 {
-                    FireSpawn(spec, dir, origin, baseDamage, ctx.User, binding, pool, ignoreEntity);
+                    FireSpawn(spec, flight, dir, origin, baseDamage, ctx.User,
+                        program, data.SubProgram, ctx, runner, hasBinding, pool, ignoreEntity);
                 }
             }
-
-            if (burst)
-                runner.StartCoroutine(DoBurstSpawn(pending, data.BurstDelay));
         }
 
-        // Instantiates (or pools) one projectile and applies the Spec's flight/hit behavior.
-        private static void FireSpawn(
-            ProjectileSpec spec, Vector3 dir, Vector3 origin,
-            float baseDamage, GameObject source, ProjectileBinding binding,
+        // Obtains a projectile from the pool, resets its binding, then initializes it.
+        // Flight values come from FlightParams (Spec values after Load Spec overrides);
+        // everything else (prefab, thresholds, masks, despawn) is the Spec.
+        internal static void FireSpawn(
+            ProjectileSpec spec, FlightParams flight, Vector3 dir, Vector3 origin,
+            float baseDamage, GameObject source,
+            SkillProgram program, int subProgramIndex, in SkillContext ctx, SkillGraphRunner runner, bool hasBinding,
             ProjectilePool pool, GameObject ignoreEntity)
         {
-            if (spec == null || spec.Prefab == null) return;
+            if (pool == null || spec == null) return;
 
             Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
-            Projectile p = pool != null ? pool.Get(origin, rot) : Object.Instantiate(spec.Prefab, origin, rot);
+            Projectile p = pool.Get(origin, rot);
             if (p == null) return;
 
-            p.Initialize(
-                source, baseDamage, spec.Speed, spec.Lifetime,
-                pierceCount:    spec.PierceCount,
-                bounceCount:    spec.BounceCount,
-                chainCount:     spec.ChainCount,
-                chainRadius:    spec.ChainRadius,
-                homingStrength: spec.HomingStrength,
-                binding:        binding,
-                pool:           pool,
-                ignoreEntity:   ignoreEntity,
-                despawnOnHit:   spec.DespawnOnHit);
-        }
+            if (hasBinding)
+                p.Binding.Reset(program, subProgramIndex, ctx, runner);
+            else
+                p.Binding.Deactivate();
 
-        private static System.Collections.IEnumerator DoBurstSpawn(PendingSpawn[] spawns, float delay)
-        {
-            var wait = new UnityEngine.WaitForSeconds(delay);
-            foreach (PendingSpawn s in spawns)
-            {
-                yield return wait;
-                FireSpawn(s.Spec, s.Dir, s.Origin, s.BaseDamage, s.Source, s.Binding, s.Pool, s.IgnoreEntity);
-            }
+            p.Initialize(
+                source, baseDamage, flight.Speed, flight.Lifetime,
+                bounceCount:       flight.Bounce,
+                homingStrength:    flight.Homing,
+                pool:              pool,
+                ignoreEntity:      ignoreEntity,
+                despawnOnHit:      spec.DespawnOnHit,
+                scale:             flight.Scale,
+                timeThreshold:     spec.TimeThreshold,
+                distanceThreshold: spec.DistanceThreshold,
+                maxDistance:       spec.MaxDistance,
+                hitMask:           spec.HitMask,
+                solidMask:         spec.SolidMask);
         }
 
         // ------------------------------------------------------------------ Helpers --
+
+        // Variable read: float backing → the right register per the node's type flags.
+        //   Flags bit0 = Bool → int register (0/1); else float register (Float/Int).
+        private static void StoreVarGet(SkillOp op, float raw, float[] regF, int[] regI)
+        {
+            if ((op.Flags & 1) != 0) regI[op.Dst] = raw != 0f ? 1 : 0;
+            else                     regF[op.Dst] = raw;
+        }
+
+        // Variable write: register → float backing per type flags.
+        //   bit0 = Bool (int reg → 0/1), bit1 = Int (round float reg), else Float.
+        private static float LoadVarSet(SkillOp op, float[] regF, int[] regI)
+        {
+            if ((op.Flags & 1) != 0) return regI[op.B] != 0 ? 1f : 0f;
+            if ((op.Flags & 2) != 0) return Mathf.Round(regF[op.B]);
+            return regF[op.B];
+        }
 
         // Reference point a Target Nearest query searches from: the hit enemy inside a hook,
         // otherwise the caster's muzzle. hasRef is false when neither is available.
@@ -806,12 +826,37 @@ namespace ARPG.Graph
         }
     }
 
+    // ====================================================================== PendingSpawn ==
+
+    /// <summary>
+    /// Snapshot of one pending burst projectile. Stored by value in the scheduler's burst list
+    /// so no heap allocation is needed per queued shot.
+    /// </summary>
+    internal struct PendingSpawn
+    {
+        public Vector3          Dir;
+        public Vector3          Origin;
+        public float            BaseDamage;
+        public GameObject       Source;
+        // Binding info — resolved at fire time against the projectile obtained from the pool.
+        public SkillProgram     Program;
+        public int              SubProgramIndex;
+        public SkillContext     Ctx;        // frozen struct snapshot
+        public SkillGraphRunner Runner;
+        public bool             HasBinding;
+        // Spawn info
+        public ProjectileSpec   Spec;
+        public SkillExecutor.FlightParams Flight;
+        public ProjectilePool   Pool;
+        public GameObject       IgnoreEntity;
+    }
+
     // ====================================================================== SkillScheduler ==
 
     /// <summary>
     /// Holds suspended frames parked by <see cref="OpCode.DelayBarrier"/> and
-    /// resumes them once their delay elapses. Carries a <see cref="SkillGraphRunner"/>
-    /// reference so resumed continuations can spawn projectiles if needed.
+    /// resumes them once their delay elapses. Also processes burst-spawn entries queued
+    /// by <see cref="SkillExecutor"/> (replaces the old StartCoroutine path).
     /// </summary>
     public sealed class SkillScheduler
     {
@@ -823,7 +868,14 @@ namespace ARPG.Graph
             public int        PoolVersion;
         }
 
+        private struct BurstEntry
+        {
+            public PendingSpawn Spawn;
+            public float        Remaining;
+        }
+
         private readonly List<Entry>       _entries = new();
+        private readonly List<BurstEntry>  _bursts  = new();
         private readonly SkillFramePool    _pool;
         private readonly SkillGraphRunner  _runner;  // may be null (programs without spawners)
 
@@ -832,6 +884,11 @@ namespace ARPG.Graph
             _pool   = pool;
             _runner = runner;
         }
+
+        /// <summary>Queues a burst projectile spawn to fire after <paramref name="delaySec"/> seconds.
+        /// No allocation — PendingSpawn is a struct stored by value in the pre-allocated list.</summary>
+        internal void AddBurst(PendingSpawn spawn, float delaySec)
+            => _bursts.Add(new BurstEntry { Spawn = spawn, Remaining = delaySec });
 
         public void Suspend(SkillFrame frame, int resumePc, float seconds)
         {
@@ -868,6 +925,18 @@ namespace ARPG.Graph
 
                 _entries.RemoveAt(i);
                 SkillExecutor.Run(e.Frame, e.ResumePc, this, _runner);
+            }
+
+            // Process burst-spawn queue — no coroutine, no WaitForSeconds allocation.
+            for (int i = _bursts.Count - 1; i >= 0; i--)
+            {
+                BurstEntry b = _bursts[i];
+                b.Remaining -= dt;
+                if (b.Remaining > 0f) { _bursts[i] = b; continue; }
+                _bursts.RemoveAt(i);
+                PendingSpawn s = b.Spawn;
+                SkillExecutor.FireSpawn(s.Spec, s.Flight, s.Dir, s.Origin, s.BaseDamage, s.Source,
+                    s.Program, s.SubProgramIndex, s.Ctx, s.Runner, s.HasBinding, s.Pool, s.IgnoreEntity);
             }
         }
     }

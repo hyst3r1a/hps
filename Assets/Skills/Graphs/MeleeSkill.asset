@@ -19,6 +19,7 @@ MonoBehaviour:
   maxCharges: 1
   targeting: 1
   tags: 
+  blackboard: []
   nodes:
   - rid: 7876027730572083400
   - rid: 7876027730572083401
@@ -43,7 +44,7 @@ MonoBehaviour:
     ToPort: targets
   subGraphs: []
   baked:
-    FormatVersion: 2
+    FormatVersion: 3
     Ops:
     - Code: 40
       Flags: 0
@@ -96,6 +97,11 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      HomingReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -130,6 +136,11 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      HomingReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -163,11 +174,13 @@ MonoBehaviour:
     PoolCount: 0
     PersistentCount: 0
     ProjectilePersistentCount: 0
+    SkillVarDefaults: []
+    ProjVarDefaults: []
     Id: skill_melee
     Cooldown: 0.5
     MaxCharges: 1
     Targeting: 1
-    SourceHash: bf891bbda4310ab8755aca008796c64f
+    SourceHash: a58d97f07cc6330154f3eaa1380ba9ef
   references:
     version: 2
     RefIds:

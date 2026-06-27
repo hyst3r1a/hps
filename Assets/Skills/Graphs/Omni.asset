@@ -19,6 +19,7 @@ MonoBehaviour:
   maxCharges: 1
   targeting: 1
   tags: 
+  blackboard: []
   nodes:
   - rid: 7876027730572083274
   - rid: 7876027730572083287
@@ -27,6 +28,8 @@ MonoBehaviour:
   - rid: 7876027730572083302
   - rid: 7876027730572083303
   - rid: 7876027778037186627
+  - rid: 7876027796755316808
+  - rid: 7876027796755316809
   edges:
   - FromNode: 6c242baa7845403e9d18cfa55da21b72
     FromPort: out
@@ -58,7 +61,7 @@ MonoBehaviour:
     ToPort: count
   subGraphs: []
   baked:
-    FormatVersion: 2
+    FormatVersion: 3
     Ops:
     - Code: 40
       Flags: 0
@@ -127,6 +130,11 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      HomingReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -161,6 +169,11 @@ MonoBehaviour:
       SpacingReg: -1
       TargetReg: -1
       SpawnOrigin: 0
+      SpeedReg: -1
+      ScaleReg: -1
+      LifetimeReg: -1
+      HomingReg: -1
+      BounceReg: -1
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -195,6 +208,11 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      HomingReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -215,7 +233,7 @@ MonoBehaviour:
       FloatB: 0
     SubPrograms:
     - OpStart: 1
-      HookEntry: 01000000ffffffffffffffffffffffffffffffff
+      HookEntry: 01000000ffffffffffffffffffffffffffffffffffffffff
       RegCountF: 1
       RegCountI: 0
       RegCountObj: 0
@@ -228,14 +246,18 @@ MonoBehaviour:
     PoolCount: 1
     PersistentCount: 0
     ProjectilePersistentCount: 0
+    SkillVarDefaults: []
+    ProjVarDefaults: []
     Id: skill_omni
     Cooldown: 0.5
     MaxCharges: 1
     Targeting: 1
-    SourceHash: d532585a6ad98c0dc525feb7989c3363
+    SourceHash: 2e989560dafd712b4252dae27e7d2e5e
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 7876027730572083274
       type: {class: EventNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:
@@ -283,5 +305,17 @@ MonoBehaviour:
       type: {class: ConstantNode, ns: ARPG.Graph, asm: Assembly-CSharp}
       data:
         guid: 0f6f23ab248842449ba92c2cdb62b0a9
-        position: {x: -196, y: -137.33333}
+        position: {x: -160.66667, y: -87.33333}
         value: 10
+    - rid: 7876027796755316808
+      type: {class: SetProjectileVariableNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 0554f840445d48ea91de16be53423518
+        position: {x: -315.33334, y: 118.66667}
+        variableName: Speed
+    - rid: 7876027796755316809
+      type: {class: GetProjectileVariableNode, ns: ARPG.Graph, asm: Assembly-CSharp}
+      data:
+        guid: 1d0c48a849e949c081686f44a6213c8f
+        position: {x: -766, y: 118.66667}
+        variableName: Speed

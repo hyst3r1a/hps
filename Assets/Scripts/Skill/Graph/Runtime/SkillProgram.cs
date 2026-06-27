@@ -41,10 +41,11 @@ namespace ARPG.Graph
         public readonly SkillTargeting Targeting;
 
         // --- Persistent variable array sizes (allocated per entity by SkillGraphRunner) ---
-        /// <summary>Number of per-skill float slots. Use GetSkillVariable/SetSkillVariable nodes.</summary>
+        /// <summary>Number of per-skill float slots. Use Get/Set Variable nodes (Skill scope).</summary>
         public readonly int PersistentCount;
-        /// <summary>Number of per-projectile float slots. Use GetProjectileVariable/SetProjectileVariable nodes.</summary>
-        public readonly int ProjectilePersistentCount;
+
+        /// <summary>Initial values for the per-skill slots (length == PersistentCount). Seeded on first alloc.</summary>
+        public readonly float[] SkillVarDefaults;
 
         public SkillProgram(
             SkillOp[] ops,
@@ -62,7 +63,7 @@ namespace ARPG.Graph
             SkillTargeting targeting,
             int poolCount = 0,
             int persistentCount = 0,
-            int projectilePersistentCount = 0)
+            float[] skillVarDefaults = null)
         {
             Ops = ops;
             ConstF = constF;
@@ -79,7 +80,7 @@ namespace ARPG.Graph
             Targeting = targeting;
             Pools = new ProjectilePool[poolCount];
             PersistentCount = persistentCount;
-            ProjectilePersistentCount = projectilePersistentCount;
+            SkillVarDefaults = skillVarDefaults ?? System.Array.Empty<float>();
         }
 
         /// <summary>
@@ -124,6 +125,11 @@ namespace ARPG.Graph
                     SpacingReg      = m.SpacingReg,
                     TargetReg       = m.TargetReg,
                     SpawnOrigin     = m.SpawnOrigin,
+                    SpeedReg        = m.SpeedReg,
+                    ScaleReg        = m.ScaleReg,
+                    LifetimeReg     = m.LifetimeReg,
+                    HomingReg       = m.HomingReg,
+                    BounceReg       = m.BounceReg,
 
                     ApplyTag      = m.ApplyTag,
                     Stacking      = m.Stacking,
@@ -155,9 +161,9 @@ namespace ARPG.Graph
                 managed, b.SubPrograms,
                 b.RegCountF, b.RegCountI, b.RegCountObj,
                 b.Id, b.Cooldown, b.MaxCharges, b.Targeting,
-                poolCount:                  b.PoolCount,
-                persistentCount:            b.PersistentCount,
-                projectilePersistentCount:  b.ProjectilePersistentCount);
+                poolCount:        b.PoolCount,
+                persistentCount:  b.PersistentCount,
+                skillVarDefaults: b.SkillVarDefaults);
         }
 
         private static bool InRange(int idx, int len) => idx >= 0 && idx < len;

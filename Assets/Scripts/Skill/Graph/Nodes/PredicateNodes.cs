@@ -14,6 +14,24 @@ namespace ARPG.Graph
         NotEqual,
     }
 
+    /// <summary>True when the current hit target carries the given <see cref="CombatTag"/>.
+    /// Use inside an On Hit chain to branch on what was hit (e.g. a fire Volume vs an Enemy).</summary>
+    [Serializable]
+    [NodeInfo(NodeCategory.Predicate, "Hit Has Tag", "Bool: does the hit target carry this CombatTag (Enemy / Volume / Ally …)?")]
+    public sealed class HitHasTagNode : SkillNode
+    {
+        [SerializeField] private CombatTag tag = CombatTag.Enemy;
+
+        public CombatTag Tag => tag;
+
+        public override string Title => $"Hit Has • {tag}";
+
+        public override void DefinePorts(List<PortDescriptor> ports)
+        {
+            ports.Add(PortDescriptor.Out("result", "", PortType.Bool));
+        }
+    }
+
     /// <summary>True when the current target carries the given <see cref="StatusTag"/>.</summary>
     [Serializable]
     [NodeInfo(NodeCategory.Predicate, "Target Has Status", "Bool: is the target Burning / Frozen / Stunned …")]

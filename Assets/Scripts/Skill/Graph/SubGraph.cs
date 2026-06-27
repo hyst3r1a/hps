@@ -16,6 +16,8 @@ namespace ARPG.Graph
         OnMaxDistanceReached,
         OnDistanceTraveled,
         OnTimeTraveled,
+        // Appended (not reordered) so existing baked HookEntry indices stay stable.
+        OnHitWall,
     }
 
     /// <summary>

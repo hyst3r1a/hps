@@ -111,50 +111,39 @@ namespace ARPG.Graph
     }
 
     /// <summary>
-    /// Reads a named skill variable — a float that persists across all activations of this
-    /// skill on a single entity. Increments survive casting the skill again.
-    /// Use <see cref="SetSkillVariableNode"/> in a flow chain to write back.
+    /// Reads a blackboard variable (chosen from this graph's blackboard via a dropdown). The
+    /// variable's scope decides where it persists (Skill across casts, Projectile across one
+    /// projectile's hooks); its type decides the output port (Bool → Bool, Int/Float → Float).
+    /// Pair with <see cref="SetVariableNode"/> to read-modify-write.
     /// </summary>
     [Serializable]
-    [NodeInfo(NodeCategory.Data, "Get Skill Variable",
-        "Float: a named persistent counter/value that survives across skill casts on this entity. " +
-        "Pair with Set Skill Variable to read-modify-write (e.g. every-5th-shot counter).")]
-    public sealed class GetSkillVariableNode : SkillDataNode
+    [NodeInfo(NodeCategory.Data, "Get Variable",
+        "Reads a blackboard variable (pick from the graph's blackboard). " +
+        "Bool variables output a Bool you can wire straight into a Branch; numeric ones output a Float.")]
+    public sealed class GetVariableNode : SkillDataNode, IVariableRefNode
     {
-        [Tooltip("Variable name. Must match the name used in the paired Set Skill Variable node.")]
-        [SerializeField] private string variableName = "Counter";
+        [SerializeField, HideInInspector] private string   variableId;
+        [SerializeField, HideInInspector] private VarScope scope;
+        [SerializeField, HideInInspector] private VarType  type;
+        [SerializeField, HideInInspector] private string   cachedName = "(none)";
 
-        public string VariableName => variableName;
+        public string   VariableId => variableId;
+        public VarScope Scope      => scope;
+        public VarType  Type       => type;
 
-        public override string Title => $"SkillVar • {variableName}";
-
-        public override void DefinePorts(List<PortDescriptor> ports)
+        public void BindVariable(SkillVariable v)
         {
-            ports.Add(PortDescriptor.Out("value", "", PortType.Float));
+            variableId = v != null ? v.Id : null;
+            scope      = v != null ? v.Scope : VarScope.Skill;
+            type       = v != null ? v.Type : VarType.Float;
+            cachedName = v != null ? v.Name : "(none)";
         }
-    }
 
-    /// <summary>
-    /// Reads a named projectile variable — a float that persists across all OnHit firings
-    /// of the SAME projectile instance. Resets to zero when the projectile is re-used from a pool.
-    /// Use <see cref="SetProjectileVariableNode"/> in a flow chain to write back.
-    /// </summary>
-    [Serializable]
-    [NodeInfo(NodeCategory.Data, "Get Projectile Variable",
-        "Float: a named counter/value stored on the current projectile. Survives multiple hits " +
-        "(pierce). Use inside an OnHit hook to track e.g. pierce count.")]
-    public sealed class GetProjectileVariableNode : SkillDataNode
-    {
-        [Tooltip("Variable name. Must match the name used in the paired Set Projectile Variable node.")]
-        [SerializeField] private string variableName = "HitCount";
-
-        public string VariableName => variableName;
-
-        public override string Title => $"ProjVar • {variableName}";
+        public override string Title => $"Get {cachedName}";
 
         public override void DefinePorts(List<PortDescriptor> ports)
         {
-            ports.Add(PortDescriptor.Out("value", "", PortType.Float));
+            ports.Add(PortDescriptor.Out("value", "", type == VarType.Bool ? PortType.Bool : PortType.Float));
         }
     }
 

@@ -24,6 +24,10 @@ namespace ARPG.Graph
         TargetList,
         /// <summary>A typed object pool reference. Produced by CreateObjectPool, consumed by SpawnProjectileFromPool.</summary>
         Pool,
+        /// <summary>A ProjectileSpec (+ per-graph overrides). Produced by Load Spec, consumed by Spawn Projectile.</summary>
+        Spec,
+        /// <summary>Wildcard data port. Compatible with any non-Flow type. Used by the Link (reroute) node.</summary>
+        Var,
     }
 
     public enum PortDirection

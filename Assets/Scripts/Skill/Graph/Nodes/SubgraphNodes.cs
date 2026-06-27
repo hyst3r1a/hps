@@ -43,81 +43,6 @@ namespace ARPG.Graph
     }
 
     /// <summary>
-    /// Spawns one or more projectiles and binds per-event hook chains to them.
-    ///
-    /// <b>Hook wiring:</b> each hook output port (On Hit, On Miss, …) connects directly
-    /// to a <see cref="ProjectileHookNode.FlowIn"/> in the main graph. This replaces the
-    /// old drill-in subgraph model — every hook node is now visible on the same canvas,
-    /// and each SpawnProjectile node independently owns its hooks via explicit edges.
-    ///
-    /// <b>Numeric ports</b> (Count, Speed, Spread) accept Float data nodes so
-    /// gear/passive modifiers can drive them at runtime.
-    /// When a data port is unconnected the baked default constant is used.
-    /// </summary>
-    [Serializable]
-    [NodeInfo(NodeCategory.Subgraph, "Spawn Projectile",
-        "Spawns projectile(s) and binds hook chains via the hook output ports. " +
-        "Wire On Hit → ProjectileHookNode.in to handle collisions for this specific spawner.")]
-    public sealed class SpawnProjectileNode : SkillNode
-    {
-        [Tooltip("The projectile's intrinsic behavior (prefab, speed, lifetime, pierce, despawn-on-hit). " +
-                 "Reusable across skills — tune it on the ProjectileSpec asset.")]
-        [SerializeField] private ProjectileSpec spec;
-
-        [Header("Volley defaults (used when the matching port is unconnected)")]
-        [Min(1)]  [SerializeField] private int   defaultCount  = 1;
-        [Min(0f)] [SerializeField] private float defaultSpread = 0f;
-
-        [Header("Formation")]
-        [Tooltip("Arc = evenly spaced over spread°. Scatter = random within spread°. Radial = 360° burst (target ignored). Parallel = same dir, lateral offset.")]
-        [SerializeField] private ProjectileFormation formation = ProjectileFormation.Arc;
-        [Tooltip("Default spacing between projectile origins (Parallel: lateral offset; Radial: ring radius). Overridden by the Spacing input port.")]
-        [Min(0f)] [SerializeField] private float defaultSpacing = 1f;
-
-        [Header("Timing")]
-        [Tooltip("Seconds between each projectile. 0 = all at once.")]
-        [Min(0f)] [SerializeField] private float burstDelay = 0f;
-
-        [Header("Spawn")]
-        [Tooltip("Muzzle = spawn from ctx.Origin (caster). HookSource = spawn from the entity that triggered this hook (the hit enemy). " +
-                 "HookSource auto-ignores that entity so the shot doesn't instantly re-hit it.")]
-        [SerializeField] private SpawnOriginMode spawnOrigin = SpawnOriginMode.Muzzle;
-
-        public ProjectileSpec      Spec           => spec;
-        public int                 DefaultCount   => defaultCount;
-        public float               DefaultSpread  => defaultSpread;
-        public ProjectileFormation Formation      => formation;
-        public float               DefaultSpacing => defaultSpacing;
-        public float               BurstDelay     => burstDelay;
-        public SpawnOriginMode     SpawnOrigin    => spawnOrigin;
-
-        public override string Title => "Spawn Projectile";
-
-        public override void DefinePorts(List<PortDescriptor> ports)
-        {
-            ports.Add(PortDescriptor.FlowIn());
-
-            // Volley-shape data inputs — unconnected ports fall back to baked defaults.
-            ports.Add(PortDescriptor.In("count",   "Count",   PortType.Float));
-            ports.Add(PortDescriptor.In("spread",  "Spread",  PortType.Float));
-            ports.Add(PortDescriptor.In("spacing", "Spacing", PortType.Float));
-            // Aim target — wire a Target Nearest node here to fire toward the chosen enemy.
-            ports.Add(PortDescriptor.In("target",  "Target",  PortType.Target));
-
-            // Main execution continues here after the spawn call.
-            ports.Add(PortDescriptor.FlowOut());
-
-            // Hook attachment ports — wire each to a ProjectileHookNode.in.
-            // The baker uses these edges to associate hook chains with this spawner.
-            ports.Add(new PortDescriptor("hookOnHit",              "On Hit",          PortType.Flow, PortDirection.Output));
-            ports.Add(new PortDescriptor("hookOnMiss",             "On Miss",         PortType.Flow, PortDirection.Output));
-            ports.Add(new PortDescriptor("hookOnMaxDistance",      "On Max Distance", PortType.Flow, PortDirection.Output));
-            ports.Add(new PortDescriptor("hookOnDistanceTraveled", "On Distance",     PortType.Flow, PortDirection.Output));
-            ports.Add(new PortDescriptor("hookOnTimeTraveled",     "On Time",         PortType.Flow, PortDirection.Output));
-        }
-    }
-
-    /// <summary>
     /// Creates a <see cref="ProjectilePool"/> for a given prefab at skill-init time
     /// (<see cref="SkillTrigger.OnInit"/>). Wire this node in an <c>OnInit</c> event
     /// chain so the pool is ready before the first cast. Connect the Pool output to a
@@ -195,16 +120,71 @@ namespace ARPG.Graph
         {
             ports.Add(PortDescriptor.FlowIn());
             ports.Add(PortDescriptor.In("pool",    "Pool",    PortType.Pool));
+            // Optional Load Spec override — contributes per-instance overrides only (the pool's
+            // Spec still provides the prefab and base behavior).
+            ports.Add(PortDescriptor.In("spec",    "Spec",    PortType.Spec));
             ports.Add(PortDescriptor.In("count",   "Count",   PortType.Float));
             ports.Add(PortDescriptor.In("spread",  "Spread",  PortType.Float));
             ports.Add(PortDescriptor.In("spacing", "Spacing", PortType.Float));
             ports.Add(PortDescriptor.In("target",  "Target",  PortType.Target));
             ports.Add(PortDescriptor.FlowOut());
             ports.Add(new PortDescriptor("hookOnHit",              "On Hit",          PortType.Flow, PortDirection.Output));
+            ports.Add(new PortDescriptor("hookOnWall",             "On Hit Wall",     PortType.Flow, PortDirection.Output));
             ports.Add(new PortDescriptor("hookOnMiss",             "On Miss",         PortType.Flow, PortDirection.Output));
             ports.Add(new PortDescriptor("hookOnMaxDistance",      "On Max Distance", PortType.Flow, PortDirection.Output));
             ports.Add(new PortDescriptor("hookOnDistanceTraveled", "On Distance",     PortType.Flow, PortDirection.Output));
             ports.Add(new PortDescriptor("hookOnTimeTraveled",     "On Time",         PortType.Flow, PortDirection.Output));
+        }
+    }
+
+    /// <summary>
+    /// Loads a <see cref="ProjectileSpec"/> and optionally overrides individual settings per-graph
+    /// (modelled on Shader Graph's Sample Texture 2D: one shared asset, local tweaks). Wire the
+    /// <b>Spec</b> output into a Spawn Projectile node's Spec input.
+    ///
+    /// Per field the precedence is: a connected override port &gt; an enabled inline value &gt;
+    /// inherit from the Spec. This lets one Spec + one pool serve many stat variants (e.g. a 30-speed
+    /// shot whose sub-shots fly at 60) without duplicating Spec assets or pools.
+    /// </summary>
+    [Serializable]
+    [NodeInfo(NodeCategory.Subgraph, "Load Spec",
+        "Loads a ProjectileSpec with optional per-graph overrides (speed/scale/lifetime/homing/bounce). " +
+        "Wire Spec → Spawn Projectile's Spec input. Port > inline value > inherit from the Spec.")]
+    public sealed class LoadProjectileSpecNode : SkillNode
+    {
+        [Tooltip("Base spec. Overrides below replace individual values; everything else is inherited.")]
+        [SerializeField] private ProjectileSpec spec;
+
+        [Header("Overrides (enable to replace; or wire the matching port)")]
+        [SerializeField] private bool  overrideSpeed;
+        [Min(0f)] [SerializeField] private float speed = 20f;
+        [SerializeField] private bool  overrideScale;
+        [Min(0f)] [SerializeField] private float scale = 1f;
+        [SerializeField] private bool  overrideLifetime;
+        [Min(0f)] [SerializeField] private float lifetime = 3f;
+        [SerializeField] private bool  overrideHoming;
+        [Min(0f)] [SerializeField] private float homing = 0f;
+        [SerializeField] private bool  overrideBounce;
+        [Min(-1)] [SerializeField] private int   bounce = 0;
+
+        public ProjectileSpec Spec => spec;
+        public bool  OverrideSpeed    => overrideSpeed;    public float Speed    => speed;
+        public bool  OverrideScale    => overrideScale;    public float Scale    => scale;
+        public bool  OverrideLifetime => overrideLifetime; public float Lifetime => lifetime;
+        public bool  OverrideHoming   => overrideHoming;   public float Homing   => homing;
+        public bool  OverrideBounce   => overrideBounce;   public float Bounce   => bounce;
+
+        public override string Title => $"Load Spec ({(spec != null ? spec.name : "none")})";
+
+        public override void DefinePorts(List<PortDescriptor> ports)
+        {
+            // Optional Float overrides — a wired port takes precedence over the inline value.
+            ports.Add(PortDescriptor.In("speed",    "Speed",    PortType.Float));
+            ports.Add(PortDescriptor.In("scale",    "Scale",    PortType.Float));
+            ports.Add(PortDescriptor.In("lifetime", "Lifetime", PortType.Float));
+            ports.Add(PortDescriptor.In("homing",   "Homing",   PortType.Float));
+            ports.Add(PortDescriptor.In("bounce",   "Bounce",   PortType.Float));
+            ports.Add(PortDescriptor.Out("spec", "Spec", PortType.Spec));
         }
     }
 
@@ -225,6 +205,8 @@ namespace ARPG.Graph
         {
             ports.Add(PortDescriptor.FlowIn());
             ports.Add(PortDescriptor.FlowOut());
+            ports.Add(PortDescriptor.In("var",  "▸", PortType.Var));
+            ports.Add(PortDescriptor.Out("var", "▸", PortType.Var));
         }
     }
 }

@@ -395,6 +395,39 @@ namespace ARPG.Graph.Editor
             return idMap.TryGetValue(spec[..dot], out guid);
         }
 
+        // ──────────────────────────────────────────────── clipboard ──
+
+        /// <summary>
+        /// Serializes a single node for the GraphView clipboard: its type alias,
+        /// canvas position, current GUID (as <c>id</c>, used to remap edges on paste)
+        /// and all authoring fields. Reuses the same field walk as JSON export.
+        /// </summary>
+        public static JObject NodeToClipboard(SkillNode node) => NodeObject(node);
+
+        /// <summary>
+        /// Reconstructs a node from a clipboard JObject produced by
+        /// <see cref="NodeToClipboard"/>. The node gets a fresh GUID; the original
+        /// GUID is returned via <paramref name="originalId"/> so the caller can remap
+        /// edge endpoints. Returns null for an unknown node type.
+        /// </summary>
+        public static SkillNode NodeFromClipboard(JObject obj, out string originalId)
+        {
+            originalId = (string)obj?["id"];
+
+            string alias = (string)obj?["type"];
+            if (alias == null || !s_nodeByAlias.TryGetValue(alias, out Type nodeType))
+                return null;
+
+            var node = (SkillNode)Activator.CreateInstance(nodeType); // fresh GUID
+
+            JToken x = obj["x"], y = obj["y"];
+            if (x != null && y != null)
+                node.Position = new Vector2(x.Value<float>(), y.Value<float>());
+
+            PopFields(node, obj);
+            return node;
+        }
+
         // ─────────────────────────────────────────────────── helpers ──
 
         private static IEnumerable<JToken> EachItem(JToken tok)

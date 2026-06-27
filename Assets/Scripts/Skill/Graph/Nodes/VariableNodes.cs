@@ -5,54 +5,39 @@ using UnityEngine;
 namespace ARPG.Graph
 {
     /// <summary>
-    /// Writes a float value to a named skill variable. The value persists across
-    /// all future activations of this skill on the same entity.
-    /// Wire an Arithmetic node (or Constant) into the Value port to compute the new value,
-    /// then connect flow out to continue the chain.
+    /// Writes a value to a blackboard variable (chosen from this graph's blackboard via a dropdown).
+    /// The variable's scope decides where it persists — Skill across casts, Projectile across one
+    /// projectile's hooks — and its type decides the Value port (Bool → Bool, Int/Float → Float).
     /// </summary>
     [Serializable]
-    [NodeInfo(NodeCategory.Effect, "Set Skill Variable",
-        "Writes a float to a named persistent slot shared across all casts of this skill. " +
-        "Typical pattern: GetSkillVariable → Arithmetic(+1) → SetSkillVariable → Compare → Branch.")]
-    public sealed class SetSkillVariableNode : SkillNode
+    [NodeInfo(NodeCategory.Effect, "Set Variable",
+        "Writes to a blackboard variable (pick from the graph's blackboard). " +
+        "Typical pattern: Get Variable → Arithmetic(+1) → Set Variable → Compare → Branch.")]
+    public sealed class SetVariableNode : SkillNode, IVariableRefNode
     {
-        [Tooltip("Variable name. Must match the name used in the paired Get Skill Variable node.")]
-        [SerializeField] private string variableName = "Counter";
+        [SerializeField, HideInInspector] private string   variableId;
+        [SerializeField, HideInInspector] private VarScope scope;
+        [SerializeField, HideInInspector] private VarType  type;
+        [SerializeField, HideInInspector] private string   cachedName = "(none)";
 
-        public string VariableName => variableName;
+        public string   VariableId => variableId;
+        public VarScope Scope      => scope;
+        public VarType  Type       => type;
 
-        public override string Title => $"Set SkillVar • {variableName}";
-
-        public override void DefinePorts(List<PortDescriptor> ports)
+        public void BindVariable(SkillVariable v)
         {
-            ports.Add(PortDescriptor.FlowIn());
-            ports.Add(PortDescriptor.In("value", "Value", PortType.Float));
-            ports.Add(PortDescriptor.FlowOut());
+            variableId = v != null ? v.Id : null;
+            scope      = v != null ? v.Scope : VarScope.Skill;
+            type       = v != null ? v.Type : VarType.Float;
+            cachedName = v != null ? v.Name : "(none)";
         }
-    }
 
-    /// <summary>
-    /// Writes a float value to a named projectile variable. The value is stored on the
-    /// current projectile binding and survives across multiple OnHit firings (pierce).
-    /// Must be used inside a projectile hook chain; no-op outside one.
-    /// </summary>
-    [Serializable]
-    [NodeInfo(NodeCategory.Effect, "Set Projectile Variable",
-        "Writes a float to a named slot on the current projectile. Survives across hits (pierce). " +
-        "Typical pattern: GetProjectileVariable(HitCount) → +1 → SetProjectileVariable → Compare(≥N) → Despawn.")]
-    public sealed class SetProjectileVariableNode : SkillNode
-    {
-        [Tooltip("Variable name. Must match the name used in the paired Get Projectile Variable node.")]
-        [SerializeField] private string variableName = "HitCount";
-
-        public string VariableName => variableName;
-
-        public override string Title => $"Set ProjVar • {variableName}";
+        public override string Title => $"Set {cachedName}";
 
         public override void DefinePorts(List<PortDescriptor> ports)
         {
             ports.Add(PortDescriptor.FlowIn());
-            ports.Add(PortDescriptor.In("value", "Value", PortType.Float));
+            ports.Add(PortDescriptor.In("value", "Value", type == VarType.Bool ? PortType.Bool : PortType.Float));
             ports.Add(PortDescriptor.FlowOut());
         }
     }
@@ -81,6 +66,47 @@ namespace ARPG.Graph
         public override void DefinePorts(List<PortDescriptor> ports)
         {
             ports.Add(PortDescriptor.FlowIn());
+            ports.Add(PortDescriptor.FlowOut());
+        }
+    }
+
+    /// <summary>
+    /// Sets the current projectile's uniform scale at runtime. Use inside any projectile hook —
+    /// e.g. an <b>On Time</b> / <b>On Distance</b> chain to grow or shrink the projectile mid-flight.
+    /// No-op outside a projectile hook.
+    /// </summary>
+    [Serializable]
+    [NodeInfo(NodeCategory.Subgraph, "Set Projectile Scale",
+        "Sets the current projectile's uniform scale. Wire a Float into Scale. " +
+        "Use in an On Time / On Distance hook to scale the projectile mid-flight.")]
+    public sealed class SetProjectileScaleNode : SkillNode
+    {
+        public override string Title => "Set Projectile Scale";
+
+        public override void DefinePorts(List<PortDescriptor> ports)
+        {
+            ports.Add(PortDescriptor.FlowIn());
+            ports.Add(PortDescriptor.In("value", "Scale", PortType.Float));
+            ports.Add(PortDescriptor.FlowOut());
+        }
+    }
+
+    /// <summary>
+    /// Sets the current projectile's flight speed at runtime. Use inside any projectile hook —
+    /// e.g. accelerate on <b>On Distance</b>, or slow on <b>On Hit</b>. No-op outside a projectile hook.
+    /// </summary>
+    [Serializable]
+    [NodeInfo(NodeCategory.Subgraph, "Set Projectile Speed",
+        "Sets the current projectile's flight speed. Wire a Float into Speed. " +
+        "Use in any hook to change velocity mid-flight.")]
+    public sealed class SetProjectileSpeedNode : SkillNode
+    {
+        public override string Title => "Set Projectile Speed";
+
+        public override void DefinePorts(List<PortDescriptor> ports)
+        {
+            ports.Add(PortDescriptor.FlowIn());
+            ports.Add(PortDescriptor.In("value", "Speed", PortType.Float));
             ports.Add(PortDescriptor.FlowOut());
         }
     }

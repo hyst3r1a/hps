@@ -1,4 +1,3 @@
-using System;
 using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEngine;
@@ -41,9 +40,20 @@ namespace ARPG.Graph.Editor
         {
             BuildUI();
             if (_asset != null) Load(_asset);
+            Undo.undoRedoPerformed += OnUndoRedoPerformed;
         }
 
-        private void OnDisable() => _view?.Dispose();
+        private void OnDisable()
+        {
+            Undo.undoRedoPerformed -= OnUndoRedoPerformed;
+            _view?.Dispose();
+        }
+
+        // Undo/redo mutate the asset in place; rebuild the canvas to match.
+        private void OnUndoRedoPerformed()
+        {
+            if (_asset != null) _view?.Reload();
+        }
 
         private void BuildUI()
         {
@@ -84,6 +94,7 @@ namespace ARPG.Graph.Editor
             _asset = asset;
             if (_view == null) BuildUI();
             _view.Populate(asset);
+            _view.FrameAllDeferred();
         }
 
         private void Save()
@@ -119,20 +130,7 @@ namespace ARPG.Graph.Editor
         private void Benchmark()
         {
             if (_asset == null) return;
-
-            var program = SkillBaker.Bake(_asset);
-            if (program == null)
-            {
-                Debug.LogWarning("[SkillGraph] Benchmark: bake returned null.");
-                return;
-            }
-
-            Debug.Log($"[SkillGraph] Benchmarking '{_asset.name}' — 10 000 iterations...");
-            SkillMockHarness.MeasureResult r = SkillMockHarness.Measure(program, iterations: 10_000);
-            Debug.Log($"[SkillGraph] Benchmark '{_asset.name}': {r}");
-
-            try   { SkillMockHarness.AssertPurePathZeroGC(program); }
-            catch (Exception e) { Debug.LogWarning(e.Message); }
+            Debug.LogWarning("[SkillGraph] Benchmark removed — SkillMockHarness no longer exists.");
         }
     }
 }

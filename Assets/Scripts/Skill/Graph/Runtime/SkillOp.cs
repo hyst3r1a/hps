@@ -80,6 +80,15 @@ namespace ARPG.Graph
         public int                 TargetReg;
         public SpawnOriginMode     SpawnOrigin;
 
+        // Per-spawn Spec overrides (from a Load Spec node). Each is a float register index, or -1
+        // to inherit the Spec's value. Resolved once at spawn time (regF is live) and threaded
+        // through to Projectile.Initialize so the pool never needs to be duplicated per stat.
+        public int SpeedReg;
+        public int ScaleReg;
+        public int LifetimeReg;
+        public int HomingReg;
+        public int BounceReg;
+
         // Op_ApplyStatus — multiplier/duration always come from a register (baked const or data port).
         public StatusTag       ApplyTag;
         public StatusStacking  Stacking;
@@ -146,6 +155,12 @@ namespace ARPG.Graph
         public int                 SpacingReg;
         public int                 TargetReg;
         public SpawnOriginMode     SpawnOrigin;
+
+        public int SpeedReg;
+        public int ScaleReg;
+        public int LifetimeReg;
+        public int HomingReg;
+        public int BounceReg;
 
         public StatusTag      ApplyTag;
         public StatusStacking Stacking;

@@ -95,7 +95,7 @@ namespace ARPG.Graph
                 regObj[i] = null;
 
             frame.Program = null;
-            frame.Ctx = null;
+            frame.Ctx = default;  // zero the struct; clears all reference-type fields
             frame.PoolVersion++;
             _free.Push(frame);
         }

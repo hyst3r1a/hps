@@ -19,6 +19,7 @@ MonoBehaviour:
   maxCharges: 1
   targeting: 1
   tags: 
+  blackboard: []
   nodes:
   - rid: 7876027730572083274
   - rid: 7876027730572083287
@@ -53,7 +54,7 @@ MonoBehaviour:
     ToPort: pool
   subGraphs: []
   baked:
-    FormatVersion: 2
+    FormatVersion: 3
     Ops:
     - Code: 40
       Flags: 0
@@ -116,6 +117,11 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      HomingReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -150,6 +156,11 @@ MonoBehaviour:
       SpacingReg: -1
       TargetReg: -1
       SpawnOrigin: 0
+      SpeedReg: -1
+      ScaleReg: -1
+      LifetimeReg: -1
+      HomingReg: -1
+      BounceReg: -1
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -184,6 +195,11 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      HomingReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -204,7 +220,7 @@ MonoBehaviour:
       FloatB: 0
     SubPrograms:
     - OpStart: 1
-      HookEntry: 01000000ffffffffffffffffffffffffffffffff
+      HookEntry: 01000000ffffffffffffffffffffffffffffffffffffffff
       RegCountF: 1
       RegCountI: 0
       RegCountObj: 0
@@ -217,11 +233,13 @@ MonoBehaviour:
     PoolCount: 1
     PersistentCount: 0
     ProjectilePersistentCount: 0
+    SkillVarDefaults: []
+    ProjVarDefaults: []
     Id: skill_basic_shot
     Cooldown: 0.5
     MaxCharges: 1
     Targeting: 1
-    SourceHash: 77d40d8bd5ff4d633e6678be89c44f11
+    SourceHash: f288e79152f620179513761fb8b2dac6
   references:
     version: 2
     RefIds:

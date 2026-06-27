@@ -27,6 +27,11 @@ namespace ARPG.Graph
         [Tooltip("Classification tags gear/passive modifiers match against (Projectile, Fire, Melee …).")]
         [SerializeField] private List<SkillTag> tags = new();
 
+        [Header("Blackboard")]
+        [Tooltip("Typed, named variables this skill's Get/Set Variable nodes reference by dropdown. " +
+                 "Skill-scope persists across casts; Projectile-scope persists across one projectile's hooks.")]
+        [SerializeField] private List<SkillVariable> blackboard = new();
+
         [Header("Graph")]
         [SerializeReference] private List<SkillNode> nodes = new();
         [SerializeField] private List<NodeEdge> edges = new();
@@ -48,6 +53,17 @@ namespace ARPG.Graph
         public List<SkillNode> Nodes => nodes;
         public List<NodeEdge> Edges => edges;
         public List<SubGraph> SubGraphs => subGraphs;
+        public List<SkillVariable> Blackboard => blackboard;
+
+        /// <summary>Finds a blackboard variable by its stable id, or null.</summary>
+        public SkillVariable FindVariable(string variableId)
+        {
+            if (string.IsNullOrEmpty(variableId)) return null;
+            for (int i = 0; i < blackboard.Count; i++)
+                if (blackboard[i] != null && blackboard[i].Id == variableId)
+                    return blackboard[i];
+            return null;
+        }
 
         /// <summary>The pre-baked program, or null/empty when this asset has never been baked.</summary>
         public BakedSkillProgram Baked => baked;
