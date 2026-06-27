@@ -77,6 +77,10 @@ namespace ARPG
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.quitting += Dispose;
+            // Free the Persistent native containers before a domain reload (entering play mode,
+            // script recompile). Without this the old domain's allocations leak and their GC handles
+            // become "from a previous domain". The static ctor re-allocates fresh in the new domain.
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Dispose;
             UnityEditor.EditorApplication.playModeStateChanged += state =>
             {
                 if (state == UnityEditor.PlayModeStateChange.EnteredEditMode) Reset();

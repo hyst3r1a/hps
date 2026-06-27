@@ -13,7 +13,7 @@ namespace ARPG.Graph
     /// The loop performs no allocation, no reflection, no LINQ, and no virtual
     /// dispatch.
     ///
-    /// <see cref="OpCode.Op_SpawnProjectile"/> instantiates a prefab and wires a
+    /// <see cref="OpCode.Op_SpawnProjectileFromPool"/> pulls a projectile from a pool and wires a
     /// <see cref="ProjectileBinding"/> so the projectile's lifecycle hooks run as
     /// sub-program entries inside the same <see cref="SkillProgram"/>.
     /// </summary>
@@ -25,11 +25,15 @@ namespace ARPG.Graph
         // Reusable overlap buffer for Op_TargetNearestPrecise — main-thread only, no GC.
         private static readonly Collider[] s_targetBuf = new Collider[64];
 
+        // Separate overlap buffer for Op_MeleeSwing — must not share s_targetBuf because a per-hit
+        // hook may run Op_TargetNearestPrecise mid-iteration and overwrite it. Main-thread only, no GC.
+        private static readonly Collider[] s_meleeBuf = new Collider[64];
+
         /// <summary>
         /// Runs <paramref name="frame"/> starting at <paramref name="startPc"/>.
         /// On a delay barrier the frame is parked in <paramref name="scheduler"/>;
         /// on halt the frame is released. <paramref name="runner"/> is required only
-        /// when the program contains <see cref="OpCode.Op_SpawnProjectile"/>; pass
+        /// when the program spawns projectiles or runs hooks; pass
         /// null for programs that never spawn projectiles.
         /// </summary>
         public static void Run(
@@ -38,9 +42,11 @@ namespace ARPG.Graph
             SkillScheduler scheduler,
             SkillGraphRunner runner = null)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             long t0 = Stopwatch.GetTimestamp();
             try
             {
+#endif
             using (s_runMarker.Auto())
             {
                 SkillProgram program = frame.Program;
@@ -72,11 +78,6 @@ namespace ARPG.Graph
                             regF[op.Dst] = ResolveTargetStat(ctx, (StatType)op.A);
                             break;
 
-                        case OpCode.GetSkillParam:
-                            // Phase 1: no modifier pipeline yet; returns 0.
-                            regF[op.Dst] = 0f;
-                            break;
-
                         case OpCode.GetStatusStackCount:
                         {
                             StatusController sc = (op.Flags & 1) != 0
@@ -93,9 +94,6 @@ namespace ARPG.Graph
                             StoreVarGet(op, raw, regF, regI);
                             break;
                         }
-
-                        case OpCode.GetProjVar:
-                            break; // removed — projectile-scope variables no longer exist
 
                         case OpCode.Add: regF[op.Dst] = regF[op.A] + regF[op.B]; break;
                         case OpCode.Sub: regF[op.Dst] = regF[op.A] - regF[op.B]; break;
@@ -173,9 +171,6 @@ namespace ARPG.Graph
                             break;
                         }
 
-                        case OpCode.Op_SetProjVar:
-                            break; // removed — projectile-scope variables no longer exist
-
                         case OpCode.Op_DespawnProjectile:
                             ctx.Projectile?.Expire();
                             break;
@@ -188,35 +183,42 @@ namespace ARPG.Graph
                             ctx.Projectile?.SetSpeed(regF[op.B]);
                             break;
 
-                        // --- Managed effects ---
-
-                        case OpCode.Op_SpawnProjectile:
-                            break; // removed — use SpawnProjectileFromPool (all graph projectiles must be pooled)
-
                         // --- Hot inline effects (no virtual dispatch) ---
 
                         case OpCode.Op_DealDamage:
                         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                             long _opT = Stopwatch.GetTimestamp();
-                            float mult   = regF[op.B];
-                            EntityId tid = ResolveTargetId(ctx);
+#endif
+                            float mult = regF[op.B];
+                            // An explicitly-wired target (Managed[A].TargetReg) overrides ctx.Target.
+                            // Single-target only today; a future multi-target register would be iterated here.
+                            ManagedOpData data = program.Managed[op.A];
+                            EntityId tid;
+                            if (data.TargetReg >= 0 && regObj[data.TargetReg] is GameObject wired)
+                                tid = CombatWorld.Resolve(wired.GetInstanceID());
+                            else
+                                tid = ResolveTargetId(ctx);
+
                             if (tid.IsValid)
                             {
                                 float baseDmg = ctx.Stats != null ? ctx.Stats.Damage : ctx.Damage;
                                 SkillCommandBuffer.Enqueue(SimCmd.Damage(tid, baseDmg * mult));
                             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                            else if (ctx.Target != null)
+                            else if (ctx.Target != null && data.TargetReg < 0)
                                 UnityEngine.Debug.LogWarning(
                                     $"[SkillExecutor] Op_DealDamage: '{ctx.Target.name}' has no CombatEntity — add one to make it hittable.");
-#endif
                             SkillNodeTimings.Record(OpCode.Op_DealDamage, Stopwatch.GetTimestamp() - _opT);
+#endif
                             break;
                         }
 
                         case OpCode.Op_ApplyStatus:
                         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                             long _opT = Stopwatch.GetTimestamp();
+#endif
                             ManagedOpData data = program.Managed[op.A];
                             float dur = regF[op.B];
                             EntityId sid = ResolveStatusTargetId(ctx, data.ApplyToTarget);
@@ -231,18 +233,24 @@ namespace ARPG.Graph
                                     data.DotMode, data.DotFraction, data.DotInterval,
                                     data.HasLinkedMod, data.LinkedStat, data.LinkedPerStack));
                             }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                             SkillNodeTimings.Record(OpCode.Op_ApplyStatus, Stopwatch.GetTimestamp() - _opT);
+#endif
                             break;
                         }
 
                         case OpCode.Op_RemoveStatus:
                         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                             long _opT = Stopwatch.GetTimestamp();
+#endif
                             ManagedOpData data = program.Managed[op.A];
                             EntityId sid = ResolveStatusTargetId(ctx, data.RemoveFromTarget);
                             if (sid.IsValid)
                                 SkillCommandBuffer.Enqueue(SimCmd.RemoveStatus(sid, data.RemoveTag));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                             SkillNodeTimings.Record(OpCode.Op_RemoveStatus, Stopwatch.GetTimestamp() - _opT);
+#endif
                             break;
                         }
 
@@ -393,10 +401,14 @@ namespace ARPG.Graph
 
                         case OpCode.Op_SpawnProjectileFromPool:
                         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                             long _opT = Stopwatch.GetTimestamp();
                             using (s_spawnMarker.Auto())
                                 SpawnProjectilesFromPool(op, program, regF, regObj, ctx, runner);
                             SkillNodeTimings.Record(OpCode.Op_SpawnProjectileFromPool, Stopwatch.GetTimestamp() - _opT);
+#else
+                            SpawnProjectilesFromPool(op, program, regF, regObj, ctx, runner);
+#endif
                             break;
                         }
 
@@ -430,17 +442,21 @@ namespace ARPG.Graph
                             float   radius  = data.FloatB;
                             Transform userRoot = ctx.User.transform.root;
 
-                            Collider[] hits = Physics.OverlapSphere(
-                                center, radius, ~0, QueryTriggerInteraction.Ignore);
+                            // Dedicated buffer — NOT s_targetBuf: each hit runs a hook sub-program that
+                            // may itself execute Op_TargetNearestPrecise (which fills s_targetBuf), so
+                            // sharing would corrupt the in-progress hit list mid-loop. Capture the count
+                            // up front since the buffer could be overwritten by a hook otherwise.
+                            int hitCount = Physics.OverlapSphereNonAlloc(
+                                center, radius, s_meleeBuf, ~0, QueryTriggerInteraction.Ignore);
 
                             int subProgIdx = data.SubProgram;
                             bool hasHook = runner != null
                                         && subProgIdx >= 0
                                         && subProgIdx < program.SubPrograms.Length;
 
-                            for (int i = 0; i < hits.Length; i++)
+                            for (int i = 0; i < hitCount; i++)
                             {
-                                Transform root = hits[i].transform.root;
+                                Transform root = s_meleeBuf[i].transform.root;
                                 if (root == userRoot) continue;
 
                                 // Only registered combat entities are hittable.
@@ -483,6 +499,7 @@ namespace ARPG.Graph
                     pc++;
                 }
             } // using s_runMarker
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             } // try
             finally
             {
@@ -490,28 +507,7 @@ namespace ARPG.Graph
                     (Stopwatch.GetTimestamp() - t0) * 1_000_000.0 / Stopwatch.Frequency,
                     frame.IsHook);
             }
-        }
-
-        // ------------------------------------------------------------------ SpawnProjectiles --
-
-        private static void SpawnProjectiles(
-            SkillOp op,
-            SkillProgram program,
-            float[] regF,
-            object[] regObj,
-            SkillContext ctx,
-            SkillGraphRunner runner)
-        {
-            ManagedOpData data = program.Managed[op.A];
-            ProjectileSpec spec = data.Spec;
-            if (spec == null || spec.Prefab == null)
-            {
-                UnityEngine.Debug.LogWarning("[SkillExecutor] SpawnProjectile: no ProjectileSpec (or its prefab is null) — assign a ProjectileSpec to the Spawn Projectile node and re-bake.");
-                return;
-            }
-            if (data.SpawnOrigin == SpawnOriginMode.Muzzle && ctx.Origin == null) return;
-
-            SpawnFromSpec(op, data, spec, null, program, regF, regObj, ctx, runner);
+#endif
         }
 
         // ------------------------------------------------------------------ SpawnProjectilesFromPool --
@@ -568,7 +564,7 @@ namespace ARPG.Graph
 
             bool hasBinding = runner != null && data.SubProgram >= 0 && data.SubProgram < program.SubPrograms.Length;
             float baseDamage = ctx.Stats != null ? ctx.Stats.Damage : ctx.Damage;
-            Vector3 fallbackDir = ctx.HasAim ? ctx.AimDirection : ctx.Direction;
+            Vector3 fallbackDir = ctx.Direction;
             Vector3 spawnPos = ResolveSpawnPos(data, ctx);
             // HookSource origin implies the shot starts inside that entity — never let it self-hit.
             GameObject ignore = data.SpawnOrigin == SpawnOriginMode.HookSource ? ctx.HookSource : null;
@@ -580,7 +576,6 @@ namespace ARPG.Graph
                 Speed    = data.SpeedReg    >= 0 ? regF[data.SpeedReg]    : spec.Speed,
                 Scale    = data.ScaleReg    >= 0 ? regF[data.ScaleReg]    : spec.Scale,
                 Lifetime = data.LifetimeReg >= 0 ? regF[data.LifetimeReg] : spec.Lifetime,
-                Homing   = data.HomingReg   >= 0 ? regF[data.HomingReg]   : spec.HomingStrength,
                 Bounce   = data.BounceReg   >= 0 ? Mathf.RoundToInt(regF[data.BounceReg]) : spec.BounceCount,
             };
 
@@ -595,7 +590,6 @@ namespace ARPG.Graph
             public float Speed;
             public float Scale;
             public float Lifetime;
-            public float Homing;
             public int   Bounce;
         }
 
@@ -721,7 +715,6 @@ namespace ARPG.Graph
             p.Initialize(
                 source, baseDamage, flight.Speed, flight.Lifetime,
                 bounceCount:       flight.Bounce,
-                homingStrength:    flight.Homing,
                 pool:              pool,
                 ignoreEntity:      ignoreEntity,
                 despawnOnHit:      spec.DespawnOnHit,

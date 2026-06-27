@@ -62,7 +62,7 @@ namespace ARPG.Graph
         private void Awake()
         {
             // Pass 'this' so the scheduler can forward runner to resumed continuations
-            // that contain Op_SpawnProjectile.
+            // that spawn projectiles or run hooks.
             _scheduler = new SkillScheduler(_pool, this);
         }
 
@@ -153,7 +153,6 @@ namespace ARPG.Graph
 
             // Struct copy of the frozen activation snapshot; overwrite transient fields for this hook.
             SkillContext hookCtx = binding.SourceCtx;
-            hookCtx.HasAim     = false;       // don't inherit parent's aim override
             hookCtx.SetTarget(target);
             hookCtx.HookSource  = target;     // stable; not overwritten by TargetNearest
             hookCtx.HookBinding = binding;

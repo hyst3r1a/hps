@@ -7,12 +7,12 @@ namespace ARPG.Graph
     // ─────────────────────────────────────────────────────── DealDamageNode ──
 
     /// <summary>
-    /// Inline-optimised alternative to <c>EffectNode + DealDamageEffect</c>.
-    /// The baker emits <see cref="OpCode.Op_DealDamage"/> so the executor never
-    /// makes a virtual call — damage is applied directly from the register file.
+    /// Deals damage with no virtual dispatch: the baker emits <see cref="OpCode.Op_DealDamage"/> so
+    /// the executor applies damage directly from the register file.
     ///
-    /// The <b>Damage ×</b> data port accepts a Float wire from any data node.
-    /// When disconnected the node falls back to <see cref="DefaultMultiplier"/>.
+    /// The <b>Damage ×</b> data port accepts a Float wire from any data node; when disconnected the
+    /// node falls back to <see cref="DefaultMultiplier"/>. The <b>Targets</b> port overrides
+    /// <c>ctx.Target</c> when wired (e.g. to a Target Nearest node); unwired it hits <c>ctx.Target</c>.
     /// </summary>
     [Serializable]
     [NodeInfo(NodeCategory.Effect, "Deal Damage",
@@ -41,8 +41,7 @@ namespace ARPG.Graph
     // ─────────────────────────────────────────────────────── ApplyStatusNode ──
 
     /// <summary>
-    /// Inline-optimised alternative to <c>EffectNode + ApplyStatusEffect</c>.
-    /// Emits <see cref="OpCode.Op_ApplyStatus"/> — no virtual call at runtime.
+    /// Applies a status with no virtual dispatch: emits <see cref="OpCode.Op_ApplyStatus"/>.
     ///
     /// The <b>Duration</b> data port overrides <see cref="DefaultDuration"/> when
     /// connected, so passives can extend/shorten status durations.
@@ -106,8 +105,7 @@ namespace ARPG.Graph
     // ─────────────────────────────────────────────────────── RemoveStatusNode ──
 
     /// <summary>
-    /// Inline-optimised alternative to <c>EffectNode + RemoveStatusEffect</c>.
-    /// Emits <see cref="OpCode.Op_RemoveStatus"/> — no virtual call at runtime.
+    /// Removes a status with no virtual dispatch: emits <see cref="OpCode.Op_RemoveStatus"/>.
     /// Removes all instances of <see cref="Tag"/> from the chosen character.
     /// </summary>
     [Serializable]

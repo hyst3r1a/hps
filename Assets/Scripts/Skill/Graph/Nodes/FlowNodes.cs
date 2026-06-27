@@ -31,9 +31,12 @@ namespace ARPG.Graph
     /// <c>DelayEffect.then</c> nesting — chaining is just Delay → next node.
     /// </summary>
     [Serializable]
-    [NodeInfo(NodeCategory.Flow, "Delay", "Waits N seconds, then continues. Barrier for windups, burst cadence, sequencing.")]
+    [NodeInfo(NodeCategory.Flow, "Delay",
+        "Waits N seconds, then continues. Barrier for windups, burst cadence, sequencing. " +
+        "Wire a Float into Duration to make the wait data-driven; otherwise the inline value is used.")]
     public sealed class DelayNode : SkillNode
     {
+        [Tooltip("Fallback wait in seconds, used when the Duration port is unconnected.")]
         [Min(0f)] [SerializeField] private float delay = 0.3f;
 
         public float Delay => Mathf.Max(0f, delay);
@@ -43,6 +46,7 @@ namespace ARPG.Graph
         public override void DefinePorts(List<PortDescriptor> ports)
         {
             ports.Add(PortDescriptor.FlowIn());
+            ports.Add(PortDescriptor.In("duration", "Duration", PortType.Float));
             ports.Add(PortDescriptor.FlowOut());
         }
     }

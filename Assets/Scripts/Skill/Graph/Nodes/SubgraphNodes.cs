@@ -7,9 +7,9 @@ namespace ARPG.Graph
     /// <summary>
     /// Entry root for one <see cref="ProjectileHook"/> event on a spawned projectile.
     /// Place this node in the main graph and wire the corresponding output of a
-    /// <see cref="SpawnProjectileNode"/> into its <b>in</b> port. That wiring tells
-    /// the baker which SpawnProjectile "owns" this hook — one SpawnProjectile can have
-    /// up to one handler per hook type, and different SpawnProjectile nodes each get
+    /// <see cref="SpawnProjectileFromPoolNode"/> into its <b>in</b> port. That wiring tells
+    /// the baker which spawn node "owns" this hook — one spawn node can have
+    /// up to one handler per hook type, and different spawn nodes each get
     /// their own independent hook chains.
     ///
     /// At runtime the hook fires in a fresh <see cref="SkillFrame"/> whose
@@ -80,7 +80,7 @@ namespace ARPG.Graph
     /// Spawns projectiles from a <see cref="ProjectilePool"/> wired via the Pool input port.
     /// Connect a <see cref="CreateObjectPoolNode"/>'s Pool output to this node's Pool input.
     /// When the pool is exhausted it grows by the pool's configured GrowStep instead of
-    /// allocating one-at-a-time. Hook ports work identically to <see cref="SpawnProjectileNode"/>.
+    /// allocating one-at-a-time. Hook ports route to <see cref="ProjectileHookNode"/> handlers.
     /// </summary>
     [Serializable]
     [NodeInfo(NodeCategory.Subgraph, "Spawn Projectile From Pool",
@@ -148,7 +148,7 @@ namespace ARPG.Graph
     /// </summary>
     [Serializable]
     [NodeInfo(NodeCategory.Subgraph, "Load Spec",
-        "Loads a ProjectileSpec with optional per-graph overrides (speed/scale/lifetime/homing/bounce). " +
+        "Loads a ProjectileSpec with optional per-graph overrides (speed/scale/lifetime/bounce). " +
         "Wire Spec → Spawn Projectile's Spec input. Port > inline value > inherit from the Spec.")]
     public sealed class LoadProjectileSpecNode : SkillNode
     {
@@ -162,8 +162,6 @@ namespace ARPG.Graph
         [Min(0f)] [SerializeField] private float scale = 1f;
         [SerializeField] private bool  overrideLifetime;
         [Min(0f)] [SerializeField] private float lifetime = 3f;
-        [SerializeField] private bool  overrideHoming;
-        [Min(0f)] [SerializeField] private float homing = 0f;
         [SerializeField] private bool  overrideBounce;
         [Min(-1)] [SerializeField] private int   bounce = 0;
 
@@ -171,7 +169,6 @@ namespace ARPG.Graph
         public bool  OverrideSpeed    => overrideSpeed;    public float Speed    => speed;
         public bool  OverrideScale    => overrideScale;    public float Scale    => scale;
         public bool  OverrideLifetime => overrideLifetime; public float Lifetime => lifetime;
-        public bool  OverrideHoming   => overrideHoming;   public float Homing   => homing;
         public bool  OverrideBounce   => overrideBounce;   public float Bounce   => bounce;
 
         public override string Title => $"Load Spec ({(spec != null ? spec.name : "none")})";
@@ -182,7 +179,6 @@ namespace ARPG.Graph
             ports.Add(PortDescriptor.In("speed",    "Speed",    PortType.Float));
             ports.Add(PortDescriptor.In("scale",    "Scale",    PortType.Float));
             ports.Add(PortDescriptor.In("lifetime", "Lifetime", PortType.Float));
-            ports.Add(PortDescriptor.In("homing",   "Homing",   PortType.Float));
             ports.Add(PortDescriptor.In("bounce",   "Bounce",   PortType.Float));
             ports.Add(PortDescriptor.Out("spec", "Spec", PortType.Spec));
         }

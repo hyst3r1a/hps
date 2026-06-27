@@ -13,11 +13,13 @@ MonoBehaviour:
   m_Name: PyromaniacShells
   m_EditorClassIdentifier: Assembly-CSharp::ARPG.Graph.ProjectileSpec
   prefab: {fileID: -7480991850723020370, guid: e31a398e63e0c6e48aa6a31fed6a194e, type: 3}
+  scale: 1
   speed: 20
   lifetime: 3
-  homingStrength: 0
+  timeThreshold: 0
+  distanceThreshold: 0
+  maxDistance: 0
+  hitMask: 2
+  solidMask: 2
   despawnOnHit: 1
-  pierceCount: 0
-  bounceCount: 0
-  chainCount: 0
-  chainRadius: 8
+  bounceCount: -1

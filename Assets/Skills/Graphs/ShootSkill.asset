@@ -52,9 +52,8 @@ MonoBehaviour:
     FromPort: pool
     ToNode: 0fe060320fd94145bb2d9a3316badee1
     ToPort: pool
-  subGraphs: []
   baked:
-    FormatVersion: 3
+    FormatVersion: 5
     Ops:
     - Code: 40
       Flags: 0
@@ -101,8 +100,7 @@ MonoBehaviour:
     ConstI: 
     EntryByTrigger: 00000000ffffffffffffffffffffffffffffffffffffffffffffffff06000000
     Managed:
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: -1
@@ -115,12 +113,11 @@ MonoBehaviour:
       CountReg: 0
       SpreadReg: 0
       SpacingReg: 0
-      TargetReg: 0
+      TargetReg: -1
       SpawnOrigin: 0
       SpeedReg: 0
       ScaleReg: 0
       LifetimeReg: 0
-      HomingReg: 0
       BounceReg: 0
       ApplyTag: 0
       Stacking: 0
@@ -140,8 +137,7 @@ MonoBehaviour:
       IntA: 0
       FloatA: 0
       FloatB: 0
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: 0
@@ -159,7 +155,6 @@ MonoBehaviour:
       SpeedReg: -1
       ScaleReg: -1
       LifetimeReg: -1
-      HomingReg: -1
       BounceReg: -1
       ApplyTag: 0
       Stacking: 0
@@ -179,8 +174,7 @@ MonoBehaviour:
       IntA: 0
       FloatA: 0
       FloatB: 0
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: 0
       StringRef: -1
       SubProgram: -1
@@ -198,7 +192,6 @@ MonoBehaviour:
       SpeedReg: 0
       ScaleReg: 0
       LifetimeReg: 0
-      HomingReg: 0
       BounceReg: 0
       ApplyTag: 0
       Stacking: 0
@@ -232,14 +225,12 @@ MonoBehaviour:
     RegCountObj: 0
     PoolCount: 1
     PersistentCount: 0
-    ProjectilePersistentCount: 0
     SkillVarDefaults: []
-    ProjVarDefaults: []
     Id: skill_basic_shot
     Cooldown: 0.5
     MaxCharges: 1
     Targeting: 1
-    SourceHash: f288e79152f620179513761fb8b2dac6
+    SourceHash: eff04aadd88106c2dddd2f92d27aba15
   references:
     version: 2
     RefIds:

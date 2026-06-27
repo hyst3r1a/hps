@@ -29,13 +29,12 @@ namespace ARPG.Graph
 
         [Header("Blackboard")]
         [Tooltip("Typed, named variables this skill's Get/Set Variable nodes reference by dropdown. " +
-                 "Skill-scope persists across casts; Projectile-scope persists across one projectile's hooks.")]
+                 "Skill-scope: persists across casts on the same entity.")]
         [SerializeField] private List<SkillVariable> blackboard = new();
 
         [Header("Graph")]
         [SerializeReference] private List<SkillNode> nodes = new();
         [SerializeField] private List<NodeEdge> edges = new();
-        [SerializeField] private List<SubGraph> subGraphs = new();
 
         [Header("Baked (generated — do not edit by hand)")]
         [Tooltip("Pre-compiled program. Written by the editor 'Bake & Save' / Rebake. " +
@@ -52,7 +51,6 @@ namespace ARPG.Graph
 
         public List<SkillNode> Nodes => nodes;
         public List<NodeEdge> Edges => edges;
-        public List<SubGraph> SubGraphs => subGraphs;
         public List<SkillVariable> Blackboard => blackboard;
 
         /// <summary>Finds a blackboard variable by its stable id, or null.</summary>
@@ -74,14 +72,5 @@ namespace ARPG.Graph
 #endif
 
         public bool HasTag(SkillTag tag) => tags.Contains(tag);
-
-        /// <summary>Finds a subgraph by its stable id, or null.</summary>
-        public SubGraph FindSubGraph(string subGraphId)
-        {
-            for (int i = 0; i < subGraphs.Count; i++)
-                if (subGraphs[i] != null && subGraphs[i].Id == subGraphId)
-                    return subGraphs[i];
-            return null;
-        }
     }
 }

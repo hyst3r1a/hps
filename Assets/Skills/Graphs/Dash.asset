@@ -53,9 +53,8 @@ MonoBehaviour:
     FromPort: out
     ToNode: aaaa000600000000000000000000006
     ToPort: in
-  subGraphs: []
   baked:
-    FormatVersion: 3
+    FormatVersion: 5
     Ops:
     - Code: 0
       Flags: 0
@@ -107,8 +106,7 @@ MonoBehaviour:
     ConstI: 
     EntryByTrigger: 00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff
     Managed:
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: -1
@@ -126,7 +124,6 @@ MonoBehaviour:
       SpeedReg: 0
       ScaleReg: 0
       LifetimeReg: 0
-      HomingReg: 0
       BounceReg: 0
       ApplyTag: 0
       Stacking: 0
@@ -146,8 +143,7 @@ MonoBehaviour:
       IntA: 0
       FloatA: 0
       FloatB: 0
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: -1
@@ -165,7 +161,6 @@ MonoBehaviour:
       SpeedReg: 0
       ScaleReg: 0
       LifetimeReg: 0
-      HomingReg: 0
       BounceReg: 0
       ApplyTag: 0
       Stacking: 0
@@ -185,8 +180,7 @@ MonoBehaviour:
       IntA: 4
       FloatA: 0
       FloatB: 2.5
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: -1
@@ -204,7 +198,6 @@ MonoBehaviour:
       SpeedReg: 0
       ScaleReg: 0
       LifetimeReg: 0
-      HomingReg: 0
       BounceReg: 0
       ApplyTag: 0
       Stacking: 0
@@ -224,8 +217,7 @@ MonoBehaviour:
       IntA: 0
       FloatA: 0
       FloatB: 0
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: -1
@@ -243,7 +235,6 @@ MonoBehaviour:
       SpeedReg: 0
       ScaleReg: 0
       LifetimeReg: 0
-      HomingReg: 0
       BounceReg: 0
       ApplyTag: 0
       Stacking: 0
@@ -271,14 +262,12 @@ MonoBehaviour:
     RegCountObj: 0
     PoolCount: 0
     PersistentCount: 0
-    ProjectilePersistentCount: 0
     SkillVarDefaults: []
-    ProjVarDefaults: []
     Id: skill_dash
     Cooldown: 1
     MaxCharges: 1
     Targeting: 1
-    SourceHash: 60c677c52ac6ab446090188adb4c805d
+    SourceHash: e7311050a0c017eff170a95ad6c12734
   references:
     version: 2
     RefIds:

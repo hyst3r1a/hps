@@ -54,23 +54,6 @@ namespace ARPG.Graph
         }
     }
 
-    /// <summary>Resolves a modifiable skill parameter (base + gear/passive modifiers).</summary>
-    [Serializable]
-    [NodeInfo(NodeCategory.Data, "Get Skill Param", "Float: a modifiable skill param (ProjectileCount, AreaRadius …) after gear/passive mods.")]
-    public sealed class GetSkillParamNode : SkillDataNode
-    {
-        [SerializeField] private SkillParam param = SkillParam.ProjectileCount;
-
-        public SkillParam Param => param;
-
-        public override string Title => $"Param • {param}";
-
-        public override void DefinePorts(List<PortDescriptor> ports)
-        {
-            ports.Add(PortDescriptor.Out("value", "", PortType.Float));
-        }
-    }
-
     /// <summary>A literal float constant.</summary>
     [Serializable]
     [NodeInfo(NodeCategory.Data, "Constant", "Float: a literal value baked into the constant pool.")]
@@ -112,9 +95,8 @@ namespace ARPG.Graph
 
     /// <summary>
     /// Reads a blackboard variable (chosen from this graph's blackboard via a dropdown). The
-    /// variable's scope decides where it persists (Skill across casts, Projectile across one
-    /// projectile's hooks); its type decides the output port (Bool → Bool, Int/Float → Float).
-    /// Pair with <see cref="SetVariableNode"/> to read-modify-write.
+    /// variable persists at Skill scope (across casts); its type decides the output port
+    /// (Bool → Bool, Int/Float → Float). Pair with <see cref="SetVariableNode"/> to read-modify-write.
     /// </summary>
     [Serializable]
     [NodeInfo(NodeCategory.Data, "Get Variable",

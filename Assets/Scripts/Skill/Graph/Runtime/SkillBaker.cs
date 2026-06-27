@@ -208,7 +208,6 @@ namespace ARPG.Graph
                 ManagedOpData m = p.Managed[i];
                 managed[i] = new ManagedOpDataBlittable
                 {
-                    PrefabRef = Intern(assets,  m.Prefab),
                     AssetRef  = Intern(assets,  m.Asset),
                     SpecRef   = Intern(assets,  m.Spec),
                     StringRef = InternString(strings, m.LogMessage),
@@ -228,7 +227,6 @@ namespace ARPG.Graph
                     SpeedReg        = m.SpeedReg,
                     ScaleReg        = m.ScaleReg,
                     LifetimeReg     = m.LifetimeReg,
-                    HomingReg       = m.HomingReg,
                     BounceReg       = m.BounceReg,
 
                     ApplyTag      = m.ApplyTag,
@@ -492,8 +490,10 @@ namespace ARPG.Graph
                         int multReg = IsPortConnected(b, dmgNode.Guid, "multiplier")
                             ? EmitDataInput(b, dmgNode.Guid, "multiplier")
                             : EmitConstReg(b, dmgNode.DefaultMultiplier);
+                        // An explicitly-wired target (e.g. Target Nearest) overrides ctx.Target; -1 = use ctx.Target.
+                        int dmgTargetReg = EmitObjectInput(b, dmgNode.Guid, "targets");
                         int mi = b.Managed.Count;
-                        b.Managed.Add(new ManagedOpData { SubProgram = -1 });
+                        b.Managed.Add(new ManagedOpData { SubProgram = -1, TargetReg = dmgTargetReg });
                         b.Emit(new SkillOp(OpCode.Op_DealDamage, dst: 0, a: mi, b: multReg));
                         node = FirstFlowTarget(b, node.Guid, "out");
                         continue;
@@ -637,9 +637,10 @@ namespace ARPG.Graph
 
                     case DelayNode delay:
                     {
-                        int constIdx  = b.AddConstF(delay.Delay);
-                        int delayReg  = b.NextRegF();
-                        b.Emit(new SkillOp(OpCode.Const, dst: delayReg, a: constIdx));
+                        // Duration is data-driven when the port is wired; otherwise the inline default.
+                        int delayReg = IsPortConnected(b, delay.Guid, "duration")
+                            ? EmitDataInput(b, delay.Guid, "duration")
+                            : EmitConstReg(b, delay.Delay);
 
                         int barrierIdx = b.Emit(new SkillOp(OpCode.DelayBarrier, dst: 0, a: 0, b: delayReg));
                         int resumePc   = b.Ops.Count;
@@ -734,7 +735,6 @@ namespace ARPG.Graph
                             SpeedReg         = ov.Speed,
                             ScaleReg         = ov.Scale,
                             LifetimeReg      = ov.Lifetime,
-                            HomingReg        = ov.Homing,
                             BounceReg        = ov.Bounce,
                         });
                         b.Emit(new SkillOp(OpCode.Op_SpawnProjectileFromPool, dst: 0, a: mi));
@@ -783,8 +783,6 @@ namespace ARPG.Graph
                         node = FirstFlowTarget(b, node.Guid, "out");
                         continue;
 
-                    // SpawnProjectileNode removed — all graph projectiles must use SpawnProjectileFromPool.
-
                     case LogNode log:
                     {
                         int mi = b.Managed.Count;
@@ -822,7 +820,7 @@ namespace ARPG.Graph
                         return;
 
                     case ProjectileHookNode _:
-                        // Hook roots only appear inside SubGraph baking, not main flow.
+                        // Hook roots only appear inside hook sub-program baking, not main flow.
                         return;
 
                     default:
@@ -973,10 +971,6 @@ namespace ARPG.Graph
                     reg = b.NextRegF();
                     b.Emit(new SkillOp(OpCode.GetTargetStat, dst: reg, a: (int)ts.Stat));
                     break;
-                case GetSkillParamNode sp:
-                    reg = b.NextRegF();
-                    b.Emit(new SkillOp(OpCode.GetSkillParam, dst: reg, a: (int)sp.Param));
-                    break;
                 case GetStatusStackCountNode ssc:
                     reg = b.NextRegF();
                     b.Emit(new SkillOp(OpCode.GetStatusStackCount, dst: reg,
@@ -1078,14 +1072,14 @@ namespace ARPG.Graph
         private struct SpecOverrides
         {
             public ProjectileSpec Base;
-            public int Speed, Scale, Lifetime, Homing, Bounce;
+            public int Speed, Scale, Lifetime, Bounce;
         }
 
         // Follows a spawn node's "spec" input (through Links) to a Load Spec node, returning its base
         // Spec and emitting each override (connected port > inline value > inherit) into a register.
         private static SpecOverrides ResolveSpecOverrides(Builder b, string spawnGuid)
         {
-            var r = new SpecOverrides { Base = null, Speed = -1, Scale = -1, Lifetime = -1, Homing = -1, Bounce = -1 };
+            var r = new SpecOverrides { Base = null, Speed = -1, Scale = -1, Lifetime = -1, Bounce = -1 };
             if (!FollowLinks(b, spawnGuid, "spec", out var src)) return r;
             if (!b.NodesByGuid.TryGetValue(src.node, out var node) || node is not LoadProjectileSpecNode load)
                 return r;
@@ -1094,7 +1088,6 @@ namespace ARPG.Graph
             r.Speed    = ResolveOverride(b, load.Guid, "speed",    load.OverrideSpeed,    load.Speed);
             r.Scale    = ResolveOverride(b, load.Guid, "scale",    load.OverrideScale,    load.Scale);
             r.Lifetime = ResolveOverride(b, load.Guid, "lifetime", load.OverrideLifetime, load.Lifetime);
-            r.Homing   = ResolveOverride(b, load.Guid, "homing",   load.OverrideHoming,   load.Homing);
             r.Bounce   = ResolveOverride(b, load.Guid, "bounce",   load.OverrideBounce,   load.Bounce);
             return r;
         }

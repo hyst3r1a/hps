@@ -44,53 +44,47 @@ using UnityEngine;
  *   ],
  *   "edges": [
  *     { "from": "n1.out", "to": "n2.in" }
- *   ],
- *   "subGraphs": [
- *     {
- *       "name": "Projectile",
- *       "projectileNodeId": "n2",
- *       "nodes": [
- *         { "type": "ProjectileHook", "id": "h1", "hook": "OnHit" },
- *         { "type": "DealDamage",     "id": "d1", "defaultMultiplier": 1.0 }
- *       ],
- *       "edges": [
- *         { "from": "h1.out", "to": "d1.in" }
- *       ]
- *     }
  *   ]
  * }
  *
+ * Projectile/melee hooks live in the SAME flat node+edge list: wire a spawn/melee node's hook port
+ * (e.g. SpawnProjectileFromPool.hookOnHit) to a ProjectileHook/MeleeHitHook node and chain effects
+ * from there. There is no separate "subGraphs" section.
+ *
  * PORT IDs per node type:
- *   Event             out
- *   DealDamage        in  multiplier  out
- *   ApplyStatus       in  duration    out
- *   RemoveStatus      in  out
- *   Effect            in  out
- *   SpawnProjectile   in  count  speed  spread  out
- *   ProjectileHook    out  target  projectile
- *   Delay             in  out
- *   Branch            in  cond  true  false
- *   Sequence/Parallel in  out0  out1  out2  …
- *   Constant          value
- *   GetPlayerStat     value
- *   GetTargetStat     value
- *   GetSkillParam     value
- *   Arithmetic        a  b  value
- *   TargetHasStatus   value   (Bool — connect to Branch.cond)
- *   Chance            value   (Bool — connect to Branch.cond)
- *   Compare           a  b    (Bool — connect to Branch.cond)
+ *   Event                   out
+ *   DealDamage              in  targets  multiplier  out
+ *   ApplyStatus             in  duration  out
+ *   RemoveStatus            in  out
+ *   SpawnProjectileFromPool in  pool  spec  count  spread  spacing  target  out
+ *                             hookOnHit  hookOnWall  hookOnMiss  hookOnMaxDistance  hookOnDistanceTraveled  hookOnTimeTraveled
+ *   CreateObjectPool        in  out  pool
+ *   ProjectileHook          in  out  target  projectile
+ *   Delay                   in  duration  out
+ *   Branch                  in  cond  true  false
+ *   Sequence/Parallel       in  out0  out1  out2  …
+ *   Constant                value
+ *   GetPlayerStat           value
+ *   GetTargetStat           value
+ *   GetStatusStackCount     value
+ *   GetVariable             value
+ *   Arithmetic              a  b  value
+ *   TargetHasStatus         result  (Bool — connect to Branch.cond)
+ *   HitHasTag               result  (Bool — connect to Branch.cond)
+ *   Chance                  result  (Bool — connect to Branch.cond)
+ *   Compare                 a  b  result  (Bool — connect to Branch.cond)
  *
  * ENUM QUICK-REF:
- *   SkillTrigger:   OnActivate | OnTick | OnEnd
+ *   SkillTrigger:   OnActivate | OnTick | OnEnd | OnInit | OnHit | OnMiss | OnDeath | OnRespawn  (only OnActivate + OnInit execute today)
  *   SkillTargeting: Forward | Targeted | Self | Positional
- *   SkillTag:       Projectile | Melee | Fire | Ice | Physical | AoE | Burst
- *   StatusTag:      Stunned | Slowed | Hasted | Burning | Frozen | Marked | Shielded
+ *   SkillTag:       Projectile | Melee | Spell | Movement | Area | Fire | Cold | Physical | Lightning | Burst
+ *   StatusTag:      LostControl | Stunned | Hasted | Slowed | Burning | Shocked | Bleeding | Frozen
+ *   CombatTag:      Player | Enemy | Ally | Destructible | Volume
  *   StatusStacking: Refresh | Stack | Ignore
- *   StatType:       Damage | AttackSpeed | MoveSpeed | MaxHealth | Armor | CritChance
- *   SkillParam:     ProjectileCount | AreaRadius | Duration | Cooldown | Charges
+ *   StatType:       Damage | AttackSpeed | MaxHealth | HealthRegen | MoveSpeed
  *   ArithOp:        Add | Subtract | Multiply | Divide | Min | Max
  *   CompareOp:      Less | LessOrEqual | Greater | GreaterOrEqual | Equal | NotEqual
- *   ProjectileHook: OnHit | OnMiss | OnMaxDistanceReached | OnDistanceTraveled | OnTimeTraveled
+ *   ProjectileHook: OnHit | OnMiss | OnMaxDistanceReached | OnDistanceTraveled | OnTimeTraveled | OnHitWall
  * ────────────────────────────────────────────────────────────────────────
  */
 

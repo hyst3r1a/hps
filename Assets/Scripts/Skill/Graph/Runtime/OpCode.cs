@@ -16,7 +16,7 @@ namespace ARPG.Graph
         Const          = 0,   // RegF[Dst] = ConstF[A]
         GetPlayerStat  = 1,   // RegF[Dst] = stats.GetStat((StatType)A)
         GetTargetStat  = 2,   // RegF[Dst] = targetStats.GetStat((StatType)A)
-        GetSkillParam  = 3,   // RegF[Dst] = skill param (SkillParam)A  (Phase 1: base resolve)
+        // 3 retired (was GetSkillParam) — skill params now live in dedicated nodes / ProjectileSpec / blackboard.
         Add            = 4,   // RegF[Dst] = RegF[A] + RegF[B]
         Sub            = 5,   // RegF[Dst] = RegF[A] - RegF[B]
         Mul            = 6,   // RegF[Dst] = RegF[A] * RegF[B]
@@ -25,7 +25,7 @@ namespace ARPG.Graph
         Max            = 9,   // RegF[Dst] = max(RegF[A], RegF[B])
         GetStatusStackCount = 10, // RegF[Dst] = statuses.Count((StatusTag)A); Flags&1 → target else user
         GetSkillVar         = 11, // read SkillVars[program][A] → Flags&1? RegI[Dst]=raw!=0 : RegF[Dst]=raw  (persistent across activations)
-        GetProjVar          = 12, // REMOVED — projectile-scope variables no longer exist; no-op
+        // 12 retired (was GetProjVar) — projectile-scope variables no longer exist.
         // reserved 13..19 for future data/math
 
         // --- Predicates (write 0/1 into an int register Dst) ---
@@ -51,13 +51,13 @@ namespace ARPG.Graph
         // reserved 45..59 for future flow
 
         // --- Managed effects (call into the managed side-table) ---
-        Op_SpawnProjectile        = 61, // REMOVED — all graph projectiles must use SpawnProjectileFromPool; no-op
-        Op_DealDamage             = 62, // ctx.Target.Health.TakeDamage(Stats.Damage * RegF[B]);  B=multiplierReg
-        Op_ApplyStatus            = 63, // StatusTargeting.Resolve(ctx).Apply(Tag, RegF[B], stacking); B=durationReg
-        Op_RemoveStatus           = 64, // StatusTargeting.Resolve(ctx).Remove(Tag)
+        // 61 retired (was Op_SpawnProjectile) — all graph projectiles must use SpawnProjectileFromPool.
+        Op_DealDamage             = 62, // damages Managed[A].TargetReg's GameObject if wired, else ctx.Target, by Stats.Damage * RegF[B]; B=multiplierReg
+        Op_ApplyStatus            = 63, // resolves status target from ctx + Managed[A], applies (Tag, RegF[B], stacking); B=durationReg
+        Op_RemoveStatus           = 64, // resolves status target from ctx + Managed[A], removes Tag
         Op_Log                    = 65, // Debug.Log(Managed[A].LogMessage + context summary)
         Op_CreatePool             = 66, // program.Pools[Managed[A].PoolSlot] = new ProjectilePool(Spec.Prefab, Capacity, GrowStep, holder, Spec)
-        Op_SpawnProjectileFromPool= 67, // Pool.Get() instead of Instantiate; behavior from pool.Spec; same encoding as Op_SpawnProjectile
+        Op_SpawnProjectileFromPool= 67, // Pool.Get() instead of Instantiate; behavior + prefab from pool.Spec
 
         // --- Presentation / control ops (enqueue ViewCmd at the user; no sim mutation) ---
         Op_PlayAnimation          = 68, // ViewCmd.Animate(userId, Managed[A].Str, Flags&1 isBool, Flags&2 boolValue)
@@ -70,7 +70,7 @@ namespace ARPG.Graph
         Op_TargetNearest          = 75, // CombatWorld snapshot: nearest entity to HookSource/Origin (FloatA=maxRange, 0=∞), excl. user+hookSrc → RegObj[Dst]
         Op_TargetNearestPrecise   = 76, // Physics.OverlapSphereNonAlloc(HookSource/Origin, FloatA=radius): nearest combat entity → RegObj[Dst]
         Op_SetSkillVar            = 77, // SkillVars[program][A] = reg[B] per Flags (bit0 Bool→RegI 0/1, bit1 Int→round RegF, else RegF)
-        Op_SetProjVar             = 78, // REMOVED — projectile-scope variables no longer exist; no-op
+        // 78 retired (was Op_SetProjVar) — projectile-scope variables no longer exist.
         Op_DespawnProjectile      = 79, // ctx.Projectile?.Expire()
         Op_SetProjectileScale     = 80, // ctx.Projectile?.SetScale(RegF[B])
         Op_SetProjectileSpeed     = 81, // ctx.Projectile?.SetSpeed(RegF[B])

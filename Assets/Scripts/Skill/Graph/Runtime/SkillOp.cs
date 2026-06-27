@@ -57,12 +57,11 @@ namespace ARPG.Graph
     public struct ManagedOpData
     {
         // --- Managed refs (kept out of the blittable op stream) ---
-        public Projectile Prefab;        // legacy generic slot (unused by the Spec-based spawn path)
         public UnityEngine.Object Asset; // generic slot for clips / VFX prefabs
-        public ProjectileSpec Spec;      // Op_SpawnProjectile / Op_CreatePool — projectile behavior + prefab
+        public ProjectileSpec Spec;      // Op_CreatePool / FromPool — projectile behavior + prefab
         public int SubProgram;           // index into SkillProgram.SubPrograms, or -1
 
-        // Spawn volley shape (Op_SpawnProjectile / FromPool). Speed/lifetime/pierce/despawn come from Spec.
+        // Spawn volley shape (Op_SpawnProjectileFromPool). Speed/lifetime/despawn come from Spec.
         // Default* are used when the matching data-input port is unconnected (register index = -1).
         public float               DefaultLifetime; // also reused as a generic lifetime by Op_SpawnVfx / Op_MeleeSwing
         public float               DefaultSpread;
@@ -86,7 +85,6 @@ namespace ARPG.Graph
         public int SpeedReg;
         public int ScaleReg;
         public int LifetimeReg;
-        public int HomingReg;
         public int BounceReg;
 
         // Op_ApplyStatus — multiplier/duration always come from a register (baked const or data port).
@@ -136,7 +134,6 @@ namespace ARPG.Graph
     public struct ManagedOpDataBlittable
     {
         // --- Side-table indices (resolved at load). -1 = none. ---
-        public int PrefabRef;  // index into BakedSkillProgram.Assets  (Object[]) — legacy Projectile prefab
         public int AssetRef;   // index into BakedSkillProgram.Assets  (Object[]) — generic clip/VFX
         public int SpecRef;    // index into BakedSkillProgram.Assets  (Object[]) — the ProjectileSpec
         public int StringRef;  // index into BakedSkillProgram.Strings (string[]) — e.g. LogMessage
@@ -159,7 +156,6 @@ namespace ARPG.Graph
         public int SpeedReg;
         public int ScaleReg;
         public int LifetimeReg;
-        public int HomingReg;
         public int BounceReg;
 
         public StatusTag      ApplyTag;

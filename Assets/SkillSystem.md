@@ -77,51 +77,62 @@ The buffer also maintains a 32-entry ring buffer (`DmgLogEntry[]`) of recent dam
 ```
 Assets/Scripts/Skill/
 ├── Graph/                             ← data contract
-│   ├── SkillGraphAsset.cs             ← ScriptableObject: nodes, edges, metadata, baked blob
+│   ├── SkillGraphAsset.cs             ← ScriptableObject: nodes, edges, blackboard, metadata, baked blob
 │   ├── SkillNode.cs                   ← abstract base; NodeEdge, NodeInfoAttribute, PortDescriptor
-│   ├── SkillEnums.cs                  ← SkillTrigger (8 values), SkillTargeting (4 values)
-│   ├── PortType.cs                    ← Flow, Float, Int, Bool, Target, TargetList, Projectile, Pool
+│   ├── SkillEnums.cs                  ← SkillTrigger (8 values; only OnActivate+OnInit execute today), SkillTargeting
+│   ├── PortType.cs                    ← Flow, Float, Int, Bool, Target, TargetList, Projectile, Pool, Spec, Var
 │   ├── SkillTag.cs                    ← Projectile, Melee, Spell, Movement, Area, Fire, Cold …
-│   ├── SkillParam.cs                  ← ProjectileCount, AreaRadius, Duration … (gear seam)
+│   ├── SkillVariable.cs               ← blackboard slot (Skill scope), VarType, IVariableRefNode
+│   ├── ProjectileHook.cs             ← ProjectileHook enum (OnHit/OnMiss/OnHitWall/…)
 │   └── Nodes/
-│       ├── EventNode.cs               ← OnActivate / OnTick / OnEnd / OnInit / …
-│       ├── FlowNodes.cs               ← Delay, Branch, Sequence, Parallel, Reroute
-│       ├── PredicateNodes.cs          ← TargetHasStatus, Chance, Compare, GearModAvail, PassiveAvail
-│       ├── DataNodes.cs               ← Constant, Arithmetic, GetPlayerStat, GetTargetStat, GetSkillParam, GetStatusStackCount
-│       ├── HotEffectNodes.cs          ← DealDamage, ApplyStatus (DoT + maxStacks + linked modifier), RemoveStatus
+│       ├── EventNode.cs               ← OnActivate / OnInit (others bake but don't fire yet)
+│       ├── FlowNodes.cs               ← Delay (data-driven duration port), Branch, Sequence, Parallel, Log
+│       ├── PredicateNodes.cs          ← TargetHasStatus, HitHasTag, Chance, Compare, GearModAvail, PassiveAvail
+│       ├── DataNodes.cs               ← Constant, Arithmetic, GetPlayerStat, GetTargetStat, GetStatusStackCount, GetVariable
+│       ├── HotEffectNodes.cs          ← DealDamage (targets port), ApplyStatus (DoT + maxStacks + linked modifier), RemoveStatus
 │       ├── StatsNodes.cs              ← ModifyStats, RemoveStatModifier
 │       ├── PresentationNodes.cs       ← PlayAnimation, SpawnVfx, ForceMoveNode, ForceMoveStopNode
-│       ├── TargetingNodes.cs          ← TargetNearest, TargetNearestPrecise
+│       ├── TargetingNodes.cs          ← TargetNearest, TargetNearestPrecise (pure data nodes → Target)
+│       ├── VariableNodes.cs          ← SetVariable, DespawnProjectile, SetProjectileScale, SetProjectileSpeed
 │       ├── MeleeSwingNode.cs          ← MeleeSwingNode, MeleeHitHookNode
-│       └── SubgraphNodes.cs           ← SpawnProjectile, SpawnProjectileFromPool, ProjectileHook,
-│                                          CreateObjectPool
+│       └── SubgraphNodes.cs           ← SpawnProjectileFromPool (formations/burst/origin), ProjectileHook,
+│                                          CreateObjectPool, LoadProjectileSpec, Link
 │
 ├── Graph/Runtime/
 │   ├── OpCode.cs                      ← enum OpCode : ushort
-│   ├── SkillOp.cs                     ← struct SkillOp { Code, Flags, Dst, A, B } — blittable
-│   ├── SkillOp.cs (ManagedOpData)     ← parallel side-table: prefab refs, strings, sub-program index
-│   ├── BakedSkillProgram.cs           ← serialisable baked blob stored on the asset
-│   ├── SkillProgram.cs                ← immutable runtime view: SkillOp[], Managed[], SubPrograms[]
-│   ├── SkillFrame.cs                  ← register file (RegF[], RegI[]) + pool support
-│   ├── SkillExecutor.cs               ← static Run(frame, pc, scheduler, runner)
-│   ├── SkillGraphRunner.cs            ← MonoBehaviour host: Activate, RunInit, RunHook, RunMeleeHook
-│   ├── SkillBaker.cs                  ← Bake, Load, BakeToAsset; BakeMeleeHookChain
-│   ├── SkillCastStats.cs              ← ring-buffer timing for cast and hook programs
-│   ├── SkillNodeTimings.cs            ← per-opcode accumulated µs (profiler only)
-│   └── SkillProfilerHUD.cs            ← IMGUI combat-debug overlay (entity health + damage log)
+│   ├── SkillOp.cs                     ← struct SkillOp { Code, Flags, Dst, A, B }; ManagedOpData + blittable mirror
+│   ├── BakedSkillProgram.cs           ← serialisable baked blob stored on the asset (FormatVersion guard)
+│   ├── SkillProgram.cs                ← immutable runtime view: SkillOp[], Managed[], SubPrograms[], Pools[]
+│   ├── SkillFrame.cs                  ← register files (RegF[], RegI[], RegObj[]) + frame pool
+│   ├── SkillExecutor.cs               ← static Run(...); SpawnFormation; SkillScheduler
+│   ├── SkillGraphRunner.cs            ← MonoBehaviour host: Activate, RunInit, RunHook, RunMeleeHook, skill vars
+│   ├── SkillBaker.cs                  ← Bake, Load, BakeToAsset; BakeMeleeHookChain / BakeHookChainsFromPool
+│   ├── ProjectileBinding.cs           ← per-projectile hook binding (allocated once, reset per spawn)
+│   ├── ProjectilePool.cs              ← typed projectile free-list pool
+│   ├── SkillCastStats.cs              ← ring-buffer timing (editor/dev only)
+│   ├── SkillNodeTimings.cs            ← per-opcode accumulated µs (editor/dev only)
+│   └── SkillProfilerHUD.cs            ← IMGUI combat-debug overlay (editor/dev only)
 │
 ├── Graph/Editor/
 │   ├── SkillGraphWindow.cs            ← EditorWindow: open, save, bake toolbar
 │   ├── SkillGraphView.cs              ← GraphView: populate, save, connection rules
 │   ├── SkillNodeView.cs               ← Node: ports + inline SerializedObject binding
+│   ├── SkillEdgeConnectorListener.cs  ← drag-to-empty edge creation
 │   ├── NodeSearchProvider.cs          ← TypeCache palette; grouped by NodeCategory
 │   ├── SkillGraphSerializer.cs        ← SkillGraphAsset ↔ JSON (for AI authoring)
 │   ├── SkillBakeUtility.cs            ← Rebake, RebakeIfStale, RebakeAll menu; SkillGraphBakePostprocessor
 │   └── SkillGraphColors.cs            ← NodeCategory → Color
 │
+├── Projectile/
+│   ├── Projectile.cs                  ← MonoBehaviour: flight, bounce, hook firing (binding mode only)
+│   └── ProjectileSpec.cs              ← ScriptableObject: prefab, speed, lifetime, bounce, masks, thresholds
+│
 └── Runtime/
-    ├── SkillContext.cs                ← User, Stats, Statuses, Origin, Direction, Target, TargetId
+    ├── SkillContext.cs                ← User, Stats, Statuses, Origin, Direction, Target, TargetId, HookSource, Projectile
     └── SkillUsage.cs                  ← charge system, input → Activate, cooldown fractions
+
+Combat (shared): CombatWorld.cs (native sim state), CombatTag.cs (Player/Enemy/Ally/Destructible/Volume),
+SkillCommandBuffer.cs (dual SimCmd/ViewCmd queue + Burst damage job).
 ```
 
 ---
@@ -140,7 +151,7 @@ SkillGraphRunner.Activate(program, stats, origin, dir, target?)
        ├─ [BranchIfZero]     → pc = op.B if RegI[op.A]==0
        ├─ [Op_DealDamage]    → SimCmd.Damage(tid, baseDmg * mult) → s_burstCmds
        ├─ [Op_ApplyStatus]   → SimCmd.ApplyStatus(sid, tag, dur, stacking) → s_managedSimCmds
-       ├─ [Op_MeleeSwing]    → Physics.OverlapSphere → runner.RunMeleeHook per hit
+       ├─ [Op_MeleeSwing]    → Physics.OverlapSphereNonAlloc → runner.RunMeleeHook per hit
        ├─ [Op_ForceMoveStart]→ ViewCmd.ForceMove(uid, dir) → s_viewCmds
        ├─ [DelayBarrier]     → scheduler.Suspend(frame, resumePc, seconds); return
        └─ [Halt]             → pool.Release(frame)
@@ -159,30 +170,36 @@ Both projectile hooks and melee hooks use `SubProgramRef` — a baked index into
 
 ## OpCode layout
 
-| Range | Category | Notable ops |
+| Op (#) | Category | Behaviour |
 |---|---|---|
-| 0–19 | Data / math | `Const GetPlayerStat GetTargetStat GetSkillParam Add Sub Mul Div Min Max GetStatusStackCount(10)` |
-| 20–39 | Predicates | `CmpLt CmpEq Chance TargetHasStatus GearModAvail PassiveAvail` |
-| 40–59 | Flow | `Jump BranchIfZero BranchIfNotZero DelayBarrier Halt` |
-| 61 | Spawn projectile | `Op_SpawnProjectile` |
-| 62 | Damage | `Op_DealDamage` → `SimCmd.Damage` → Burst job |
-| 63 | Status | `Op_ApplyStatus` → `SimCmd.ApplyStatus` → managed flush |
-| 64 | Status | `Op_RemoveStatus` → `SimCmd.RemoveStatus` |
-| 65 | Debug | `Op_Log` |
-| 66 | Pool create | `Op_CreatePool` |
-| 67 | Spawn pooled | `Op_SpawnProjectileFromPool` |
-| 68 | Animation | `Op_PlayAnimation` → `ViewCmd.Animate` |
-| 69 | VFX | `Op_SpawnVfx` → `ViewCmd.SpawnVfx` |
-| 70 | Force move | `Op_ForceMoveStart` → `ViewCmd.ForceMoveStart` |
-| 71 | Force move | `Op_ForceMoveStop` → `ViewCmd.ForceMoveStop` |
-| 72 | Stat modifier | `Op_ModifyStatAdd` → `SimCmd.AddModifier` |
-| 73 | Stat modifier | `Op_ModifyStatRemove` → `SimCmd.RemoveModifier` |
-| 74 | Melee | `Op_MeleeSwing` → `Physics.OverlapSphere` → `RunMeleeHook` per hit |
-| 75 | Targeting | `Op_TargetNearest` → `CombatWorld.FindNearestEntity` (snapshot, no PhysX) → set ctx aim/target |
-| 76 | Targeting | `Op_TargetNearestPrecise` → `Physics.OverlapSphereNonAlloc` → set ctx aim/target |
-| 0xFFFF | | `Nop` |
+| `Const`(0) `GetPlayerStat`(1) `GetTargetStat`(2) `Add`(4) `Sub`(5) `Mul`(6) `Div`(7) `Min`(8) `Max`(9) | Data / math | write a float register |
+| `GetStatusStackCount`(10) | Data | `RegF[Dst] = statuses.Count(tag)`; Flags&1 → target else user |
+| `GetSkillVar`(11) | Data | read a persistent skill-scope blackboard slot → RegF/RegI per type flag |
+| `CmpLt`(20) `CmpLe`(21) `CmpGt`(22) `CmpGe`(23) `CmpEq`(24) `CmpNe`(25) | Predicate | write 0/1 into an int register |
+| `Chance`(26) `TargetHasStatus`(27) | Predicate | int register 0/1 |
+| `GearModAvail`(28) `PassiveAvail`(29) | Predicate | **stubs → 0** (gear/passive systems not built yet) |
+| `HitHasTag`(30) | Predicate | `(CombatWorld.GetTags(ctx.Target) & (CombatTag)A) != 0` |
+| `Jump`(40) `BranchIfZero`(41) `BranchIfNotZero`(42) `DelayBarrier`(43) `Halt`(44) | Flow | DelayBarrier resume=A, seconds=`RegF[B]` (data-driven) |
+| `Op_DealDamage`(62) | Damage | damages `Managed[A].TargetReg`'s object if wired, else `ctx.Target` → `SimCmd.Damage` → Burst job |
+| `Op_ApplyStatus`(63) | Status | → `SimCmd.ApplyStatus` → managed flush |
+| `Op_RemoveStatus`(64) | Status | → `SimCmd.RemoveStatus` |
+| `Op_Log`(65) | Debug | `Debug.Log` |
+| `Op_CreatePool`(66) | Pool create | builds a `ProjectilePool` from the node's `ProjectileSpec` |
+| `Op_SpawnProjectileFromPool`(67) | Spawn pooled | pool.Get(); formation/burst/origin; wires `ProjectileBinding` for hooks |
+| `Op_PlayAnimation`(68) | Animation | → `ViewCmd.Animate` |
+| `Op_SpawnVfx`(69) | VFX | → `ViewCmd.SpawnVfx` |
+| `Op_ForceMoveStart`(70) `Op_ForceMoveStop`(71) | Force move | → `ViewCmd.ForceMove*` |
+| `Op_ModifyStatAdd`(72) `Op_ModifyStatRemove`(73) | Stat modifier | → `SimCmd.AddModifier` / `RemoveModifier` |
+| `Op_MeleeSwing`(74) | Melee | `Physics.OverlapSphereNonAlloc` → `RunMeleeHook` per hit |
+| `Op_TargetNearest`(75) | Targeting | `CombatWorld.FindNearestEntity` (snapshot, no PhysX) → object register |
+| `Op_TargetNearestPrecise`(76) | Targeting | `Physics.OverlapSphereNonAlloc` → object register |
+| `Op_SetSkillVar`(77) | Variable | write a persistent skill-scope blackboard slot from a register |
+| `Op_DespawnProjectile`(79) `Op_SetProjectileScale`(80) `Op_SetProjectileSpeed`(81) | Projectile control | act on `ctx.Projectile` inside a hook |
+| `Nop`(0xFFFF) | | no-op |
 
-**Operand convention:** `Dst`, `A`, `B` are always *indices* — into `RegF[]`, `RegI[]`, `ConstF[]`, or `Managed[]`. Never raw pointers or type objects.
+> Retired (numeric gaps kept so other ops keep their stable numbers): 3 `GetSkillParam`, 12 `GetProjVar`, 61 `Op_SpawnProjectile`, 78 `Op_SetProjVar`.
+
+**Operand convention:** `Dst`, `A`, `B` are always *indices* — into `RegF[]`, `RegI[]`, `RegObj[]`, `ConstF[]`, or `Managed[]`. Never raw pointers or type objects. Targeting ops and the spawn target/aim plumbing use the **object register file `RegObj[]`** (GameObject refs); float math/predicates use `RegF[]`/`RegI[]`.
 
 **`ManagedOpData`** (parallel side-table, indexed by `op.A` on managed ops) carries everything that won't fit in three ints: prefab refs, string refs (via `Strings[]` index), sub-program index, float/int auxiliary values (`FloatA`, `FloatB`, `IntA`), `DefaultLifetime`, status tag/stacking, pool parameters.
 
@@ -197,7 +214,7 @@ Both projectile hooks and melee hooks use `SubProgramRef` — a baked index into
    - `DelayNode` → `Const` (seconds into RegF) + `DelayBarrier` (A back-patched to resumePc)
    - `BranchNode` → `EmitCondition` → `BranchIfZero` + scoped true path + `Jump` past false path + false path
    - `MeleeSwingNode` → **`BakeMeleeHookChain`** (bakes the `hookOnHit` connection into `SubProgramRef`; stores hook entry in `HookEntry[0]`) → emit `Op_MeleeSwing` with `FloatA=reach, FloatB=radius, IntA=lockMovement, DefaultLifetime=lockDuration, LogMessage=animTrigger, SubProgram=subProgIdx`
-   - `SpawnProjectileNode` / `SpawnProjectileFromPoolNode` → **`BakeHookChains`** (bakes all five hook ports into one `SubProgramRef`) → emit spawn op with `SubProgram=subProgIdx`
+   - `SpawnProjectileFromPoolNode` → **`BakeHookChainsFromPool`** (bakes all hook ports into one `SubProgramRef`) → resolve pool slot + Load Spec overrides → emit `Op_SpawnProjectileFromPool` with `SubProgram=subProgIdx`
    - `ProjectileHookNode` / `MeleeHitHookNode` → no-op in the main flow (these are hook roots, baked inline at the sub-program bake step)
 5. **`EmitData` / `EmitCondition`** are SSA-memoised per bake pass: a data node emits once; its register index is reused by all consumers. `EmitFlowScoped` resets the memo for Branch subtrees so registers inside one exclusive branch don't leak to the sibling.
 
@@ -245,7 +262,7 @@ These three primitives (added to support DoT / stacking-buff / smart-targeting s
 
 **Stack-linked stat modifier** — a status can carry `HasLinkedMod / LinkedStat / LinkedPerStack`. Whenever the tag's stack count changes (apply, expiry, removal), `StatusController.RecomputeLinkedModifier` removes and re-adds a single `StatModifier` whose magnitude is `1 + LinkedPerStack × Count(tag)`, keyed by a stable per-tag source id (`0x4C4D0000 | tag`). This is how "+10% damage per stack" tracks live stacks without per-stack add/remove bookkeeping. `maxStacks` caps stacking by replacing the weakest (least-time-left) instance.
 
-**Targeting** — `Op_TargetNearest` / `Op_TargetNearestPrecise` find the nearest combat entity (snapshot scan vs `OverlapSphereNonAlloc`) and set a per-flow **aim direction** on `SkillContext` (`AimDirection` / `HasAim`, plus `ctx.Target`). `SkillExecutor.SpawnProjectiles` uses `ctx.HasAim ? ctx.AimDirection : ctx.Direction` as the base spawn direction. Targeting runs **synchronously inside the hook** — no deferral — so the managed query happens exactly where the spawn needs it. Place a targeting node *after* any effect that reads the original `ctx.Target`, since it re-points it.
+**Targeting** — `Op_TargetNearest` / `Op_TargetNearestPrecise` find the nearest combat entity (snapshot scan vs `OverlapSphereNonAlloc`) and write the resolved GameObject into an **object register (`RegObj[]`)**. They are pure *data* nodes (single `Target` output): a consumer (a `SpawnProjectileFromPool`'s `target` port, or a `DealDamage`'s `targets` port) reads that register on demand. The spawn/damage op aims/retargets from the resolved entity; when the port is unwired it falls back to `ctx.Target` / `ctx.Direction`. The query runs **synchronously** where the consumer is baked, so no deferral is needed.
 
 ---
 
@@ -264,8 +281,9 @@ Until Stage 5, all stat mods and status apply/remove/tick go through managed com
 
 ## Known sharp edges
 
-- **`DelayNode` seconds** is a baked constant. It can be data-driven (`DelayBarrier.B` is a RegF index), but the baker always emits `Const` for it today. To make delay dynamic, wire a data node to a new float port on `DelayNode` and update the baker case.
+- **`DelayNode` duration** is data-driven: wire a Float into its `Duration` port and the baker emits that register into `DelayBarrier.B`; unwired it bakes the inline `delay` constant.
 - **`GearModAvail` / `PassiveAvail`** always return `false` until the modifier registry is wired up. Skills using them must have a working false-path.
-- **`GetSkillParam`** returns 0 (stub). The `SkillParam` enum exists as the modifier seam — gear/passives will eventually write into a per-entity param table.
-- **Melee hit order** — `Physics.OverlapSphere` returns hits in undefined order. Multi-hit skills that chain effects across targets should not rely on ordering.
+- **`DealDamage.targets`** overrides `ctx.Target` only when wired to a target producer (e.g. Target Nearest). Multi-target lists need a list-producing node that does not exist yet — today only a single resolved target is honored.
+- **Only `OnActivate` and `OnInit` triggers fire.** `OnTick/OnEnd/OnHit/OnMiss/OnDeath/OnRespawn` bake but the runner never invokes them yet.
+- **Melee hit order** — `Physics.OverlapSphereNonAlloc` returns hits in undefined order. Multi-hit skills that chain effects across targets should not rely on ordering.
 - **Pool lifetime** — `SkillFrame.PoolVersion` guards parked frames, but callers who cache a `SkillContext` ref after `Activate` may read stale data after the frame is recycled. Don't hold context refs across frames.

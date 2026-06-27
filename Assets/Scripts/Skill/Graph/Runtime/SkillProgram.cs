@@ -108,7 +108,6 @@ namespace ARPG.Graph
                 ManagedOpDataBlittable m = b.Managed[i];
                 managed[i] = new ManagedOpData
                 {
-                    Prefab     = InRange(m.PrefabRef, assets.Length) ? assets[m.PrefabRef] as Projectile     : null,
                     Asset      = InRange(m.AssetRef,  assets.Length) ? assets[m.AssetRef]                     : null,
                     Spec       = InRange(m.SpecRef,   assets.Length) ? assets[m.SpecRef] as ProjectileSpec    : null,
                     LogMessage = InRange(m.StringRef, strs.Length)   ? strs[m.StringRef]                      : null,
@@ -128,7 +127,6 @@ namespace ARPG.Graph
                     SpeedReg        = m.SpeedReg,
                     ScaleReg        = m.ScaleReg,
                     LifetimeReg     = m.LifetimeReg,
-                    HomingReg       = m.HomingReg,
                     BounceReg       = m.BounceReg,
 
                     ApplyTag      = m.ApplyTag,

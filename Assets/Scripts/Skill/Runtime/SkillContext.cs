@@ -39,21 +39,6 @@ namespace ARPG
         public float Damage;
 
         /// <summary>
-        /// Optional spawn-aim override set by a targeting node (e.g. Target Nearest).
-        /// When <see cref="HasAim"/> is true, projectile spawns fire along <see cref="AimDirection"/>.
-        /// </summary>
-        public Vector3 AimDirection;
-        public bool HasAim;
-
-        public void SetAim(Vector3 dir)
-        {
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 0.0001f) return;
-            AimDirection = dir.normalized;
-            HasAim = true;
-        }
-
-        /// <summary>
         /// Sets <see cref="Target"/> and resolves <see cref="TargetId"/> from
         /// <see cref="CombatWorld"/> in one call.
         /// </summary>

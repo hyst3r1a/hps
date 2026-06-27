@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using ARPG.Graph;
 using UnityEngine;
@@ -6,17 +5,10 @@ using UnityEngine;
 namespace ARPG
 {
     /// <summary>
-    /// A moving projectile. Supports two modes:
-    ///
-    /// • <b>Legacy (delegate) mode</b>: <see cref="Initialize"/> with
-    ///   <c>onCreated/onTick/onCollision/onExpire</c> callbacks wired by
-    ///   <see cref="SpawnProjectileEffect"/>. Keeps the existing composable-effect
-    ///   path working throughout migration.
-    ///
-    /// • <b>Graph (binding) mode</b>: <see cref="Initialize"/> with a
-    ///   <see cref="ProjectileBinding"/>. On hit/expire the projectile calls
-    ///   <see cref="SkillGraphRunner.RunHook"/> which runs the matching hook entry
-    ///   inside the projectile sub-program — zero closures, no per-event allocation.
+    /// A moving projectile driven by a <see cref="ProjectileBinding"/>. On hit/expire/threshold the
+    /// projectile calls <see cref="SkillGraphRunner.RunHook"/>, which runs the matching hook entry
+    /// inside the projectile sub-program — zero closures, no per-event allocation. Spawned exclusively
+    /// from a pool via <see cref="SkillExecutor.FireSpawn"/>.
     /// </summary>
     public sealed class Projectile : MonoBehaviour
     {
@@ -26,12 +18,6 @@ namespace ARPG
         private float _speed;
         private float _lifetime;
         private float _age;
-
-        // Legacy delegate callbacks (null when binding mode is active).
-        private Action<Projectile>            _onCreated;
-        private Action<Projectile>            _onTick;
-        private Action<Projectile, GameObject> _onCollision;
-        private Action<Projectile>            _onExpire;
 
         // Graph binding — allocated once in Awake, reset per spawn, deactivated on Expire.
         // Never null after Awake; check _binding.IsActive instead of null.
@@ -59,13 +45,9 @@ namespace ARPG
         private Vector3   _baseScale = Vector3.one; // prefab's authored localScale (scale multiplies this)
 
         // Behaviour flags.
-        private int   _pierceRemaining;
         private int   _bounceRemaining;
-        private int   _chainRemaining;
-        private float _chainRadius;
-        private float _homingStrength;
 
-        // Lifecycle thresholds (binding mode). 0 / -1 = disabled; each fires its hook once.
+        // Lifecycle thresholds. 0 / -1 = disabled; each fires its hook once.
         private float _timeThreshold;
         private float _distanceThreshold;
         private float _maxDistance;
@@ -93,15 +75,7 @@ namespace ARPG
             float      damage,
             float      speed,
             float      lifetime,
-            Action<Projectile>            onCreated    = null,
-            Action<Projectile>            onTick       = null,
-            Action<Projectile, GameObject> onCollision  = null,
-            Action<Projectile>            onExpire     = null,
-            int   pierceCount    = 0,
             int   bounceCount    = 0,
-            int   chainCount     = 0,
-            float chainRadius    = 8f,
-            float homingStrength = 0f,
             ProjectilePool pool = null,
             GameObject ignoreEntity = null,
             bool despawnOnHit = true,
@@ -118,10 +92,6 @@ namespace ARPG
             _lifetime = lifetime;
             transform.localScale = _baseScale * scale;
 
-            _onCreated   = onCreated;
-            _onTick      = onTick;
-            _onCollision = onCollision;
-            _onExpire    = onExpire;
             _pool         = pool;
             _ignoreEntity = ignoreEntity;
             _despawnOnHit = despawnOnHit;
@@ -132,6 +102,15 @@ namespace ARPG
             // When spawning inside another entity's collider (e.g. SpawnOriginMode = HookSource),
             // the physics engine applies depenetration impulses before OnCollisionEnter can filter
             // them. Disable collision pairs outright so physics never sees the overlap.
+            //
+            // PERF / FUTURE: this GetComponentsInChildren<Collider>() pair + N×M IgnoreCollision loop
+            // allocates per HookSource spawn (and again in Expire to undo it). It is unavoidable until
+            // HPC#/DOTS physics, where collision filtering moves off the managed path.
+            // A partial graph-side alternative: drop this ignore and guard self-hits in the OnHit hook
+            // with a Branch comparing ctx.Target against the spawner (ctx.HookSource). NOTE that only
+            // suppresses the damage/effect self-hit — it does NOT prevent the physics depenetration
+            // impulse this ignore exists for, so full removal also needs the projectile to spawn just
+            // outside the spawner's collider (or HPC# physics).
             if (ignoreEntity != null)
             {
                 Collider[] selfCols   = GetComponentsInChildren<Collider>();
@@ -141,11 +120,7 @@ namespace ARPG
                         Physics.IgnoreCollision(a, b, true);
             }
 
-            _pierceRemaining = pierceCount;
             _bounceRemaining = bounceCount;
-            _chainRemaining  = chainCount;
-            _chainRadius     = chainRadius;
-            _homingStrength  = homingStrength;
 
             _timeThreshold     = timeThreshold;
             _distanceThreshold = distanceThreshold;
@@ -165,8 +140,6 @@ namespace ARPG
                 _rb.linearVelocity        = Vector3.zero;
                 _rb.angularVelocity = Vector3.zero;
             }
-
-            _onCreated?.Invoke(this);
         }
 
         // ------------------------------------------------------------------
@@ -177,16 +150,12 @@ namespace ARPG
 
             float dt = Time.deltaTime;
 
-            if (_homingStrength > 0f) ApplyHoming(dt);
-
             float step = _speed * dt;
             transform.position += transform.forward * step;
             _age += dt;
             _distanceTraveled += step;
 
-            _onTick?.Invoke(this);
-
-            // Single-shot lifecycle hooks (binding mode only). Each fires once when crossed.
+            // Single-shot lifecycle hooks. Each fires once when crossed.
             if (_binding.IsActive)
             {
                 if (!_timeFired && _timeThreshold > 0f && _age >= _timeThreshold)
@@ -224,19 +193,19 @@ namespace ARPG
         {
             if (!_initialized || _expired) return;
             Vector3 normal = hit.contactCount > 0 ? hit.GetContact(0).normal : Vector3.zero;
-            HandleContact(hit.transform.root, hit.gameObject, normal, hasNormal: true);
+            HandleContact(hit.transform.root, normal, hasNormal: true);
         }
 
         // Trigger volumes (e.g. a fire field the projectile passes through). No contact normal.
         private void OnTriggerEnter(Collider other)
         {
             if (!_initialized || _expired) return;
-            HandleContact(other.transform.root, other.gameObject, Vector3.zero, hasNormal: false);
+            HandleContact(other.transform.root, Vector3.zero, hasNormal: false);
         }
 
         // Shared hit resolution. Walls fire OnHitWall + bounce/expire; combat entities are filtered
         // by tag mask before firing OnHit, and only despawn the projectile when in the solid mask.
-        private void HandleContact(Transform hitRoot, GameObject hitObj, Vector3 normal, bool hasNormal)
+        private void HandleContact(Transform hitRoot, Vector3 normal, bool hasNormal)
         {
             if (Source != null && hitRoot == Source.transform.root) return;
             if (_ignoreEntity != null && hitRoot == _ignoreEntity.transform.root) return;
@@ -282,73 +251,11 @@ namespace ARPG
                 if (_expired) return;
                 if (!_despawnOnHit) return; // graph manages lifetime via Despawn Projectile node
             }
-            else
-            {
-                _onCollision?.Invoke(this, hitObj);
-                if (_chainRemaining > 0 && TryChain()) return;
-                if (_pierceRemaining > 0) { _pierceRemaining--; return; }
-            }
 
             // Only blocking tags despawn the projectile; pass-through tags (e.g. Volume) keep it flying.
             if ((tags & _solidMask) == 0) return;
 
             Expire();
-        }
-
-        private bool TryChain()
-        {
-            Collider[] nearby = Physics.OverlapSphere(transform.position, _chainRadius);
-            Transform  best   = null;
-            float      bestDist = float.MaxValue;
-
-            foreach (Collider col in nearby)
-            {
-                Transform root = col.transform.root;
-                if (_hitRoots.Contains(root)) continue;
-                if (Source != null && root == Source.transform.root) continue;
-                if (CombatWorld.ResolveHealthView(root.gameObject.GetInstanceID()) == null) continue;
-
-                float dist = (col.transform.position - transform.position).sqrMagnitude;
-                if (dist < bestDist) { bestDist = dist; best = root; }
-            }
-
-            if (best == null) return false;
-
-            _chainRemaining--;
-            Vector3 dir = (best.position - transform.position);
-            dir.y = 0f;
-            if (dir.sqrMagnitude > 0.001f)
-                transform.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
-            return true;
-        }
-
-        private void ApplyHoming(float dt)
-        {
-            Collider[] nearby = Physics.OverlapSphere(transform.position, 20f);
-            Transform  best   = null;
-            float      bestDist = float.MaxValue;
-            Transform  ignoreRoot = _ignoreEntity != null ? _ignoreEntity.transform.root : null;
-
-            foreach (Collider col in nearby)
-            {
-                Transform root = col.transform.root;
-                if (_hitRoots.Contains(root)) continue;
-                if (Source != null && root == Source.transform.root) continue;
-                if (ignoreRoot != null && root == ignoreRoot) continue;
-                if (CombatWorld.ResolveHealthView(root.gameObject.GetInstanceID()) == null) continue;
-
-                float dist = (col.transform.position - transform.position).sqrMagnitude;
-                if (dist < bestDist) { bestDist = dist; best = root; }
-            }
-
-            if (best == null) return;
-
-            Vector3 toTarget = (best.position - transform.position);
-            toTarget.y = 0f;
-            if (toTarget.sqrMagnitude < 0.001f) return;
-
-            Quaternion targetRot = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, _homingStrength * dt);
         }
 
         public void Expire()
@@ -358,8 +265,6 @@ namespace ARPG
 
             if (_binding.IsActive)
                 _binding.Runner.RunHook(_binding, ProjectileHook.OnMiss, null);
-            else
-                _onExpire?.Invoke(this);
 
             // Re-enable collision pairs that were suppressed for the ignore entity so pooled
             // re-use doesn't carry stale Physics.IgnoreCollision state into the next spawn.

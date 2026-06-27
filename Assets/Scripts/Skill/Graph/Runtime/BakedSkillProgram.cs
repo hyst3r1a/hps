@@ -26,7 +26,7 @@ namespace ARPG.Graph
         /// rejects any blob whose <see cref="FormatVersion"/> differs and the loader re-bakes from the
         /// graph nodes, so stale bakes self-heal instead of throwing.
         /// </summary>
-        public const int CurrentFormatVersion = 4;
+        public const int CurrentFormatVersion = 5;
 
         /// <summary>Format stamp written by <see cref="SkillBaker.BakeToAsset"/>. 0 for pre-versioning blobs.</summary>
         public int FormatVersion;

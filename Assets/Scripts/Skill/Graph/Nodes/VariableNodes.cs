@@ -6,8 +6,8 @@ namespace ARPG.Graph
 {
     /// <summary>
     /// Writes a value to a blackboard variable (chosen from this graph's blackboard via a dropdown).
-    /// The variable's scope decides where it persists — Skill across casts, Projectile across one
-    /// projectile's hooks — and its type decides the Value port (Bool → Bool, Int/Float → Float).
+    /// The variable persists at Skill scope (across casts on the same entity); its type decides the
+    /// Value port (Bool → Bool, Int/Float → Float).
     /// </summary>
     [Serializable]
     [NodeInfo(NodeCategory.Effect, "Set Variable",
@@ -47,9 +47,9 @@ namespace ARPG.Graph
     /// Only has an effect inside a projectile hook chain; use when <b>Despawn On Hit</b>
     /// is unchecked on the spawning node so the projectile does not auto-expire.
     ///
-    /// Typical pierce pattern:
+    /// Typical pierce pattern (counter held in a Skill-scope blackboard variable):
     /// <code>
-    /// OnHit → GetProjVar(HitCount) → +1 → SetProjVar(HitCount) → Compare(≥N) → Branch
+    /// OnHit → Get Variable(HitCount) → +1 → Set Variable(HitCount) → Compare(≥N) → Branch
     ///   true  → Despawn Projectile
     ///   false → (nothing, projectile keeps flying)
     /// </code>
