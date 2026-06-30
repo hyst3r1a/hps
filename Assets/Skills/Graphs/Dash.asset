@@ -15,7 +15,7 @@ MonoBehaviour:
   id: skill_dash
   displayName: Dash
   icon: {fileID: 0}
-  cooldown: 1
+  cooldown: 0.2
   maxCharges: 1
   targeting: 1
   tags: 
@@ -264,7 +264,7 @@ MonoBehaviour:
     PersistentCount: 0
     SkillVarDefaults: []
     Id: skill_dash
-    Cooldown: 1
+    Cooldown: 0.2
     MaxCharges: 1
     Targeting: 1
     SourceHash: e7311050a0c017eff170a95ad6c12734
