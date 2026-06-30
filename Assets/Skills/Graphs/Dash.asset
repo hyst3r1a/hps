@@ -19,6 +19,7 @@ MonoBehaviour:
   maxCharges: 1
   targeting: 1
   tags: 
+  blackboard: []
   nodes:
   - rid: 7876027730572083290
   - rid: 7876027730572083310
@@ -52,9 +53,8 @@ MonoBehaviour:
     FromPort: out
     ToNode: aaaa000600000000000000000000006
     ToPort: in
-  subGraphs: []
   baked:
-    FormatVersion: 2
+    FormatVersion: 5
     Ops:
     - Code: 0
       Flags: 0
@@ -106,8 +106,7 @@ MonoBehaviour:
     ConstI: 
     EntryByTrigger: 00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff
     Managed:
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: -1
@@ -122,6 +121,10 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -140,8 +143,7 @@ MonoBehaviour:
       IntA: 0
       FloatA: 0
       FloatB: 0
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: -1
@@ -156,6 +158,10 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -174,8 +180,7 @@ MonoBehaviour:
       IntA: 4
       FloatA: 0
       FloatB: 2.5
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: -1
@@ -190,6 +195,10 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -208,8 +217,7 @@ MonoBehaviour:
       IntA: 0
       FloatA: 0
       FloatB: 0
-    - PrefabRef: -1
-      AssetRef: -1
+    - AssetRef: -1
       SpecRef: -1
       StringRef: -1
       SubProgram: -1
@@ -224,6 +232,10 @@ MonoBehaviour:
       SpacingReg: 0
       TargetReg: 0
       SpawnOrigin: 0
+      SpeedReg: 0
+      ScaleReg: 0
+      LifetimeReg: 0
+      BounceReg: 0
       ApplyTag: 0
       Stacking: 0
       ApplyToTarget: 0
@@ -250,12 +262,12 @@ MonoBehaviour:
     RegCountObj: 0
     PoolCount: 0
     PersistentCount: 0
-    ProjectilePersistentCount: 0
+    SkillVarDefaults: []
     Id: skill_dash
     Cooldown: 0.2
     MaxCharges: 1
     Targeting: 1
-    SourceHash: 5963a74a9a95ba4d8702818632391fa8
+    SourceHash: e7311050a0c017eff170a95ad6c12734
   references:
     version: 2
     RefIds:

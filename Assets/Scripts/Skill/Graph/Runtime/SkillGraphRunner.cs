@@ -31,6 +31,9 @@ namespace ARPG.Graph
         private readonly SkillFramePool _pool      = new();
         private SkillScheduler          _scheduler;
 
+        /// <summary>Exposed so SkillExecutor can queue burst-spawn entries without coroutines.</summary>
+        public SkillScheduler Scheduler => _scheduler;
+
         // Per-program mutable float state shared across all activations of that skill on this entity.
         private readonly Dictionary<SkillProgram, float[]> _skillVars = new();
 
@@ -42,7 +45,15 @@ namespace ARPG.Graph
         {
             if (!_skillVars.TryGetValue(program, out float[] vars))
             {
-                vars = program.PersistentCount > 0 ? new float[program.PersistentCount] : System.Array.Empty<float>();
+                if (program.PersistentCount > 0)
+                {
+                    vars = new float[program.PersistentCount];
+                    // Seed declared blackboard defaults instead of zero.
+                    float[] defs = program.SkillVarDefaults;
+                    int n = defs != null ? System.Math.Min(defs.Length, vars.Length) : 0;
+                    for (int i = 0; i < n; i++) vars[i] = defs[i];
+                }
+                else vars = System.Array.Empty<float>();
                 _skillVars[program] = vars;
             }
             return vars;
@@ -51,7 +62,7 @@ namespace ARPG.Graph
         private void Awake()
         {
             // Pass 'this' so the scheduler can forward runner to resumed continuations
-            // that contain Op_SpawnProjectile.
+            // that spawn projectiles or run hooks.
             _scheduler = new SkillScheduler(_pool, this);
         }
 
@@ -140,19 +151,12 @@ namespace ARPG.Graph
             if (_scheduler == null)
                 _scheduler = new SkillScheduler(_pool, this);
 
-            SkillContext src = binding.SourceCtx;
-            var hookCtx = new SkillContext
-            {
-                User      = src.User,
-                Stats     = src.Stats,
-                Statuses  = src.Statuses,
-                Origin    = src.Origin,
-                Direction = src.Direction,
-            };
+            // Struct copy of the frozen activation snapshot; overwrite transient fields for this hook.
+            SkillContext hookCtx = binding.SourceCtx;
             hookCtx.SetTarget(target);
             hookCtx.HookSource  = target;     // stable; not overwritten by TargetNearest
-            hookCtx.HookBinding = binding;    // exposes PersistentF for projectile variables
-            hookCtx.Projectile  = projectile; // exposes the live projectile for DespawnProjectile
+            hookCtx.HookBinding = binding;
+            hookCtx.Projectile  = projectile;
 
             SkillFrame frame = _pool.Acquire(binding.Program, hookCtx);
             frame.IsHook = true;

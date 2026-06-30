@@ -26,7 +26,7 @@ namespace ARPG.Graph
         /// rejects any blob whose <see cref="FormatVersion"/> differs and the loader re-bakes from the
         /// graph nodes, so stale bakes self-heal instead of throwing.
         /// </summary>
-        public const int CurrentFormatVersion = 2;
+        public const int CurrentFormatVersion = 5;
 
         /// <summary>Format stamp written by <see cref="SkillBaker.BakeToAsset"/>. 0 for pre-versioning blobs.</summary>
         public int FormatVersion;
@@ -54,8 +54,9 @@ namespace ARPG.Graph
         // --- Persistent variable counts (sized arrays allocated per entity at runtime) ---
         /// <summary>Slots in runner.GetSkillVars(program) — shared across activations of this skill.</summary>
         public int PersistentCount;
-        /// <summary>Slots in ProjectileBinding.PersistentF — per spawned projectile instance.</summary>
-        public int ProjectilePersistentCount;
+
+        /// <summary>Initial values for the per-skill slots (length == PersistentCount).</summary>
+        public float[] SkillVarDefaults;
 
         // --- Metadata mirrored from the asset ---
         public string         Id;

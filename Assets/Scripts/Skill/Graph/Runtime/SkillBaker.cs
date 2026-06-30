@@ -19,8 +19,7 @@ namespace ARPG.Graph
     ///   memoised by node guid, so an identical data subtree compiles once.
     /// • DelayNode → Const + DelayBarrier (backpatched resume pc).
     /// • BranchNode → EmitCondition + BranchIfZero + scoped true path + Jump + false path.
-    /// • SpawnProjectileNode → Op_SpawnProjectile, with the referenced SubGraph baked
-    ///   into SubPrograms[] and its hook entries stored in SubProgramRef.HookEntry.
+    /// • SpawnProjectileFromPoolNode → Op_SpawnProjectileFromPool; hook chains baked into SubPrograms[].
     /// </summary>
     public static class SkillBaker
     {
@@ -48,12 +47,12 @@ namespace ARPG.Graph
             // see the same slot indices regardless of which EventNode is emitted first.
             public readonly Dictionary<string, int> PoolSlots = new();
 
-            // Persistent variable slot assignment: name -> slot index.
-            // Skill vars: shared across all activations on one entity (runner.GetSkillVars).
-            // Projectile vars: per-projectile instance (ProjectileBinding.PersistentF).
+            // Skill-variable slot assignment: variable id -> slot index in runner.GetSkillVars[].
             // Slots are assigned lazily in first-encountered order as nodes are baked.
-            public readonly Dictionary<string, int> SkillVarSlots = new();
-            public readonly Dictionary<string, int> ProjVarSlots  = new();
+            public readonly Dictionary<string, int> SkillVarSlots    = new();
+            public readonly List<float>             SkillVarDefaults  = new();
+            // Blackboard lookup (variable id -> definition) for the graph being baked.
+            public Dictionary<string, SkillVariable> Blackboard = new();
 
             public int RegCountF;
             public int RegCountI;
@@ -101,6 +100,12 @@ namespace ARPG.Graph
 
             IndexGraph(b, asset.Nodes, asset.Edges);
 
+            // Index the blackboard so variable nodes resolve id → slot + default at bake time.
+            if (asset.Blackboard != null)
+                foreach (SkillVariable v in asset.Blackboard)
+                    if (v != null && !string.IsNullOrEmpty(v.Id))
+                        b.Blackboard[v.Id] = v;
+
             // Pre-assign a pool slot to every CreateObjectPoolNode so both OnInit and
             // OnActivate triggers reference the same slot indices regardless of emission order.
             int poolCount = 0;
@@ -121,8 +126,15 @@ namespace ARPG.Graph
                     b.DataReg.Clear();
                     entryByTrigger[trig] = b.Ops.Count;
 
-                    SkillNode root = FirstFlowTarget(b, ev.Guid, "out");
-                    EmitFlow(b, root);
+                    // Fan-out: if multiple nodes are connected to Event.out, emit all chains
+                    // sequentially so e.g. two CreatePool nodes on the same OnInit both fire.
+                    var evKey = (ev.Guid, "out");
+                    if (b.OutEdges.TryGetValue(evKey, out var evTargets))
+                        foreach (var (tgtGuid, _) in evTargets)
+                            if (b.NodesByGuid.TryGetValue(tgtGuid, out var tgtNode))
+                                EmitFlow(b, tgtNode);
+                    else
+                        EmitFlow(b, FirstFlowTarget(b, ev.Guid, "out"));
                     b.Emit(new SkillOp(OpCode.Halt));
                 }
             }
@@ -146,7 +158,7 @@ namespace ARPG.Graph
                 asset.Targeting,
                 poolCount,
                 b.SkillVarSlots.Count,
-                b.ProjVarSlots.Count);
+                b.SkillVarDefaults.ToArray());
         }
 
         // ------------------------------------------------------------------ Load --
@@ -196,7 +208,6 @@ namespace ARPG.Graph
                 ManagedOpData m = p.Managed[i];
                 managed[i] = new ManagedOpDataBlittable
                 {
-                    PrefabRef = Intern(assets,  m.Prefab),
                     AssetRef  = Intern(assets,  m.Asset),
                     SpecRef   = Intern(assets,  m.Spec),
                     StringRef = InternString(strings, m.LogMessage),
@@ -213,6 +224,10 @@ namespace ARPG.Graph
                     SpacingReg      = m.SpacingReg,
                     TargetReg       = m.TargetReg,
                     SpawnOrigin     = m.SpawnOrigin,
+                    SpeedReg        = m.SpeedReg,
+                    ScaleReg        = m.ScaleReg,
+                    LifetimeReg     = m.LifetimeReg,
+                    BounceReg       = m.BounceReg,
 
                     ApplyTag      = m.ApplyTag,
                     Stacking      = m.Stacking,
@@ -258,8 +273,8 @@ namespace ARPG.Graph
                 RegCountObj = p.RegCountObj,
                 PoolCount   = p.Pools.Length,
 
-                PersistentCount           = p.PersistentCount,
-                ProjectilePersistentCount = p.ProjectilePersistentCount,
+                PersistentCount  = p.PersistentCount,
+                SkillVarDefaults = p.SkillVarDefaults,
 
                 Id         = p.Id,
                 Cooldown   = p.Cooldown,
@@ -326,71 +341,6 @@ namespace ARPG.Graph
 
         // ------------------------------------------------------------------ Hook chains --
 
-        /// <summary>
-        /// Bakes all hook chains wired to <paramref name="spn"/>'s hook output ports
-        /// into the shared op array and returns a <see cref="SubProgramRef"/> whose
-        /// <see cref="SubProgramRef.HookEntry"/> table maps each <see cref="ProjectileHook"/>
-        /// to its start op index (-1 = no handler).
-        ///
-        /// Hook chains are independent execution contexts — each chain starts with a fresh
-        /// DataReg so register memoisation from the main flow cannot bleed in. The
-        /// main-flow DataReg is saved before baking hooks and restored afterwards.
-        /// </summary>
-        private static int BakeHookChains(Builder b, SpawnProjectileNode spn)
-        {
-            var savedDataReg = new Dictionary<string, int>(b.DataReg);
-
-            int hookCount   = System.Enum.GetValues(typeof(ProjectileHook)).Length;
-            int[] hookEntry = new int[hookCount];
-            for (int i = 0; i < hookCount; i++) hookEntry[i] = -1;
-
-            // The hook chains are emitted inline into the shared op array but must
-            // NOT be entered by the main sequential flow — they are only called via
-            // SkillGraphRunner.RunHook. Emit a forward Jump first and backpatch it
-            // to land immediately after the last hook Halt.
-            int skipJumpIdx = b.Emit(new SkillOp(OpCode.Jump, a: 0)); // target backpatched below
-            int opStart     = b.Ops.Count; // first actual hook op
-
-            foreach (ProjectileHook hookType in System.Enum.GetValues(typeof(ProjectileHook)))
-            {
-                SkillNode linked = FirstFlowTarget(b, spn.Guid, HookPortId(hookType));
-                if (linked is not ProjectileHookNode hookNode) continue;
-
-                b.DataReg.Clear();
-                hookEntry[(int)hookType] = b.Ops.Count;
-                EmitFlow(b, FirstFlowTarget(b, hookNode.Guid, "out"));
-                b.Emit(new SkillOp(OpCode.Halt));
-            }
-
-            // Backpatch: the skip jump lands right after the last hook Halt so main
-            // flow resumes at Op_SpawnProjectile's data inputs.
-            int afterHooks      = b.Ops.Count;
-            SkillOp skipJump    = b.Ops[skipJumpIdx];
-            skipJump.A          = afterHooks;
-            b.Ops[skipJumpIdx]  = skipJump;
-
-            // Restore main-flow DataReg.
-            b.DataReg.Clear();
-            foreach (var kv in savedDataReg) b.DataReg[kv.Key] = kv.Value;
-
-            if (afterHooks == opStart)
-                return -1; // no hooks wired; skip Jump is a harmless +1 no-op
-
-            int subProgIdx = b.SubPrograms.Count;
-            b.SubPrograms.Add(new SubProgramRef
-            {
-                OpStart     = opStart,
-                HookEntry   = hookEntry,
-                RegCountF   = b.RegCountF,
-                RegCountI   = b.RegCountI,
-                RegCountObj = b.RegCountObj,
-            });
-            return subProgIdx;
-        }
-
-        /// <summary>Hook-chain baking for <see cref="SpawnProjectileFromPoolNode"/> —
-        /// same logic as <see cref="BakeHookChains"/> but reads the node GUID from the
-        /// pooled spawn variant.</summary>
         private static int BakeHookChainsFromPool(Builder b, SpawnProjectileFromPoolNode spfp)
         {
             var savedDataReg = new Dictionary<string, int>(b.DataReg);
@@ -404,7 +354,9 @@ namespace ARPG.Graph
 
             foreach (ProjectileHook hookType in System.Enum.GetValues(typeof(ProjectileHook)))
             {
-                SkillNode linked = FirstFlowTarget(b, spfp.Guid, HookPortId(hookType));
+                string hookPort = HookPortId(hookType);
+                WarnMultiHookEdges(b, spfp.Guid, hookPort);
+                SkillNode linked = FirstFlowTarget(b, spfp.Guid, hookPort);
                 if (linked is not ProjectileHookNode hookNode) continue;
 
                 b.DataReg.Clear();
@@ -478,7 +430,19 @@ namespace ARPG.Graph
             return subProgIdx;
         }
 
-        // Map ProjectileHook enum value to the SpawnProjectileNode output port id.
+        // Hook output ports bake only their FIRST connection (FirstFlowTarget). Warn the author when a
+        // port has several handlers wired directly, since the extras are silently dropped. Editor-only
+        // (compiled out of player builds) so a runtime fallback bake never spams.
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        private static void WarnMultiHookEdges(Builder b, string nodeGuid, string port)
+        {
+            if (b.OutEdges.TryGetValue((nodeGuid, port), out var edges) && edges.Count > 1)
+                UnityEngine.Debug.LogWarning(
+                    $"[SkillBaker] Hook port '{port}' has {edges.Count} connections; only the first is baked. " +
+                    "Route through a Branch or Sequence node instead of wiring multiple handlers directly.");
+        }
+
+        // Map ProjectileHook enum value to the spawn node output port id.
         private static string HookPortId(ProjectileHook hook) => hook switch
         {
             ProjectileHook.OnHit                 => "hookOnHit",
@@ -486,6 +450,7 @@ namespace ARPG.Graph
             ProjectileHook.OnMaxDistanceReached  => "hookOnMaxDistance",
             ProjectileHook.OnDistanceTraveled    => "hookOnDistanceTraveled",
             ProjectileHook.OnTimeTraveled        => "hookOnTimeTraveled",
+            ProjectileHook.OnHitWall             => "hookOnWall",
             _                                    => hook.ToString(),
         };
 
@@ -525,8 +490,10 @@ namespace ARPG.Graph
                         int multReg = IsPortConnected(b, dmgNode.Guid, "multiplier")
                             ? EmitDataInput(b, dmgNode.Guid, "multiplier")
                             : EmitConstReg(b, dmgNode.DefaultMultiplier);
+                        // An explicitly-wired target (e.g. Target Nearest) overrides ctx.Target; -1 = use ctx.Target.
+                        int dmgTargetReg = EmitObjectInput(b, dmgNode.Guid, "targets");
                         int mi = b.Managed.Count;
-                        b.Managed.Add(new ManagedOpData { SubProgram = -1 });
+                        b.Managed.Add(new ManagedOpData { SubProgram = -1, TargetReg = dmgTargetReg });
                         b.Emit(new SkillOp(OpCode.Op_DealDamage, dst: 0, a: mi, b: multReg));
                         node = FirstFlowTarget(b, node.Guid, "out");
                         continue;
@@ -670,9 +637,10 @@ namespace ARPG.Graph
 
                     case DelayNode delay:
                     {
-                        int constIdx  = b.AddConstF(delay.Delay);
-                        int delayReg  = b.NextRegF();
-                        b.Emit(new SkillOp(OpCode.Const, dst: delayReg, a: constIdx));
+                        // Duration is data-driven when the port is wired; otherwise the inline default.
+                        int delayReg = IsPortConnected(b, delay.Guid, "duration")
+                            ? EmitDataInput(b, delay.Guid, "duration")
+                            : EmitConstReg(b, delay.Delay);
 
                         int barrierIdx = b.Emit(new SkillOp(OpCode.DelayBarrier, dst: 0, a: 0, b: delayReg));
                         int resumePc   = b.Ops.Count;
@@ -730,12 +698,13 @@ namespace ARPG.Graph
 
                     case SpawnProjectileFromPoolNode spfp:
                     {
-                        // Resolve the pool slot by following the "pool" in-port wire back
-                        // to the CreateObjectPoolNode that owns this slot.
-                        int poolSlot = -1;
-                        if (b.InEdges.TryGetValue((spfp.Guid, "pool"), out var poolSrc) &&
-                            b.PoolSlots.TryGetValue(poolSrc.node, out int resolvedSlot))
-                            poolSlot = resolvedSlot;
+                        int poolSlot = ResolvePoolSlot(b, spfp.Guid);
+#if UNITY_EDITOR
+                        if (poolSlot < 0)
+                            UnityEngine.Debug.LogWarning(
+                                $"[SkillBaker] 'Spawn Projectile (Pooled)' node has no Pool input connected. " +
+                                "Wire a Create Object Pool node's Pool output to its Pool input port.");
+#endif
 
                         int subProgIdx = BakeHookChainsFromPool(b, spfp);
                         int countReg   = IsPortConnected(b, spfp.Guid, "count")
@@ -745,6 +714,9 @@ namespace ARPG.Graph
                         int spacingReg = IsPortConnected(b, spfp.Guid, "spacing")
                             ? EmitDataInput(b, spfp.Guid, "spacing") : -1;
                         int targetReg  = EmitObjectInput(b, spfp.Guid, "target");
+                        // Pooled spawns take prefab/base behavior from the pool's Spec; a Load Spec
+                        // wired here contributes ONLY its overrides (its base spec is ignored).
+                        SpecOverrides ov = ResolveSpecOverrides(b, spfp.Guid);
                         int mi = b.Managed.Count;
                         b.Managed.Add(new ManagedOpData
                         {
@@ -760,26 +732,28 @@ namespace ARPG.Graph
                             SpacingReg       = spacingReg,
                             TargetReg        = targetReg,
                             SpawnOrigin      = spfp.SpawnOrigin,
+                            SpeedReg         = ov.Speed,
+                            ScaleReg         = ov.Scale,
+                            LifetimeReg      = ov.Lifetime,
+                            BounceReg        = ov.Bounce,
                         });
                         b.Emit(new SkillOp(OpCode.Op_SpawnProjectileFromPool, dst: 0, a: mi));
                         node = FirstFlowTarget(b, node.Guid, "out");
                         continue;
                     }
 
-                    case SetSkillVariableNode ssv:
+                    case SetVariableNode setVar:
                     {
-                        int slot   = VarSlot(b.SkillVarSlots, ssv.VariableName);
-                        int valReg = EmitDataInput(b, ssv.Guid, "value");
-                        b.Emit(new SkillOp(OpCode.Op_SetSkillVar, dst: 0, a: slot, b: valReg));
-                        node = FirstFlowTarget(b, node.Guid, "out");
-                        continue;
-                    }
+                        int slot = VarSlotFor(b, setVar);
+                        // Bool reads a predicate register (RegI); numeric reads a float data register (RegF).
+                        // Flags: bit0 = Bool (RegI), bit1 = Int (round on store).
+                        ushort flags;
+                        int valReg;
+                        if (setVar.Type == VarType.Bool)      { flags = 1; valReg = EmitCondition(b, setVar.Guid, "value"); }
+                        else if (setVar.Type == VarType.Int)  { flags = 2; valReg = EmitDataInput(b, setVar.Guid, "value"); }
+                        else                                  { flags = 0; valReg = EmitDataInput(b, setVar.Guid, "value"); }
 
-                    case SetProjectileVariableNode spv:
-                    {
-                        int slot   = VarSlot(b.ProjVarSlots, spv.VariableName);
-                        int valReg = EmitDataInput(b, spv.Guid, "value");
-                        b.Emit(new SkillOp(OpCode.Op_SetProjVar, dst: 0, a: slot, b: valReg));
+                        b.Emit(new SkillOp(OpCode.Op_SetSkillVar, dst: 0, a: slot, b: valReg, flags: flags));
                         node = FirstFlowTarget(b, node.Guid, "out");
                         continue;
                     }
@@ -789,50 +763,25 @@ namespace ARPG.Graph
                         node = FirstFlowTarget(b, node.Guid, "out");
                         continue;
 
-                    case LinkNode _:
-                        node = FirstFlowTarget(b, node.Guid, "out");
-                        continue;
-
-                    case SpawnProjectileNode spn:
+                    case SetProjectileScaleNode sps:
                     {
-                        // Bake hook chains wired via hook output ports.
-                        // Each hook port (hookOnHit, hookOnMiss, …) can connect to
-                        // exactly one ProjectileHookNode; missing connections → -1 entry.
-                        int subProgIdx = BakeHookChains(b, spn);
-
-                        // Volley-shape data inputs (unconnected → -1, use baked default).
-                        int countReg   = IsPortConnected(b, spn.Guid, "count")
-                            ? EmitDataInput(b, spn.Guid, "count") : -1;
-                        int spreadReg  = IsPortConnected(b, spn.Guid, "spread")
-                            ? EmitDataInput(b, spn.Guid, "spread") : -1;
-                        int spacingReg = IsPortConnected(b, spn.Guid, "spacing")
-                            ? EmitDataInput(b, spn.Guid, "spacing") : -1;
-                        // Target object input (emits the wired targeting node on demand).
-                        int targetReg  = EmitObjectInput(b, spn.Guid, "target");
-
-                        int mi = b.Managed.Count;
-                        b.Managed.Add(new ManagedOpData
-                        {
-                            Spec             = spn.Spec,
-                            SubProgram       = subProgIdx,
-                            DefaultCount     = spn.DefaultCount,
-                            DefaultSpread    = spn.DefaultSpread,
-                            Formation        = spn.Formation,
-                            BurstDelay       = spn.BurstDelay,
-                            DefaultSpacing   = spn.DefaultSpacing,
-                            CountReg         = countReg,
-                            SpreadReg        = spreadReg,
-                            SpacingReg       = spacingReg,
-                            TargetReg        = targetReg,
-                            SpawnOrigin      = spn.SpawnOrigin,
-                        });
-
-                        // Op_SpawnProjectile: A = managed index (all operands live in ManagedOpData).
-                        b.Emit(new SkillOp(OpCode.Op_SpawnProjectile, dst: 0, a: mi));
-
+                        int valReg = EmitDataInput(b, sps.Guid, "value");
+                        b.Emit(new SkillOp(OpCode.Op_SetProjectileScale, dst: 0, b: valReg));
                         node = FirstFlowTarget(b, node.Guid, "out");
                         continue;
                     }
+
+                    case SetProjectileSpeedNode spd:
+                    {
+                        int valReg = EmitDataInput(b, spd.Guid, "value");
+                        b.Emit(new SkillOp(OpCode.Op_SetProjectileSpeed, dst: 0, b: valReg));
+                        node = FirstFlowTarget(b, node.Guid, "out");
+                        continue;
+                    }
+
+                    case LinkNode _:
+                        node = FirstFlowTarget(b, node.Guid, "out");
+                        continue;
 
                     case LogNode log:
                     {
@@ -871,7 +820,7 @@ namespace ARPG.Graph
                         return;
 
                     case ProjectileHookNode _:
-                        // Hook roots only appear inside SubGraph baking, not main flow.
+                        // Hook roots only appear inside hook sub-program baking, not main flow.
                         return;
 
                     default:
@@ -884,13 +833,9 @@ namespace ARPG.Graph
 
         private static int EmitCondition(Builder b, string nodeGuid, string portId)
         {
-            var key = (nodeGuid, portId);
-            if (!b.InEdges.TryGetValue(key, out var src) ||
+            if (!FollowLinks(b, nodeGuid, portId, out var src) ||
                 !b.NodesByGuid.TryGetValue(src.node, out var srcNode))
-            {
-                // Unconnected condition -> constant false (register zero-initialised).
-                return b.NextRegI();
-            }
+                return b.NextRegI(); // unconnected → constant false (zero-initialised)
             return EmitPredicate(b, srcNode);
         }
 
@@ -902,6 +847,21 @@ namespace ARPG.Graph
                 {
                     int reg = b.NextRegI();
                     b.Emit(new SkillOp(OpCode.TargetHasStatus, dst: reg, a: (int)ths.Tag));
+                    return reg;
+                }
+                case HitHasTagNode hht:
+                {
+                    int reg = b.NextRegI();
+                    b.Emit(new SkillOp(OpCode.HitHasTag, dst: reg, a: (int)hht.Tag));
+                    return reg;
+                }
+                case GetVariableNode getVar:
+                {
+                    // Bool variable feeding a predicate/Branch: read into an int register (flags bit0).
+                    int reg = b.NextRegI();
+                    b.Emit(new SkillOp(
+                        OpCode.GetSkillVar,
+                        dst: reg, a: VarSlotFor(b, getVar), flags: 1));
                     return reg;
                 }
                 case ChanceNode chance:
@@ -951,8 +911,7 @@ namespace ARPG.Graph
 
         private static int EmitDataInput(Builder b, string nodeGuid, string portId)
         {
-            var key = (nodeGuid, portId);
-            if (!b.InEdges.TryGetValue(key, out var src) ||
+            if (!FollowLinks(b, nodeGuid, portId, out var src) ||
                 !b.NodesByGuid.TryGetValue(src.node, out var srcNode))
                 return EmitConstReg(b, 0f);
             return EmitData(b, srcNode);
@@ -966,7 +925,7 @@ namespace ARPG.Graph
         /// </summary>
         private static int EmitObjectInput(Builder b, string nodeGuid, string portId)
         {
-            if (!b.InEdges.TryGetValue((nodeGuid, portId), out var src) ||
+            if (!FollowLinks(b, nodeGuid, portId, out var src) ||
                 !b.NodesByGuid.TryGetValue(src.node, out var srcNode))
                 return -1;
 
@@ -1012,24 +971,18 @@ namespace ARPG.Graph
                     reg = b.NextRegF();
                     b.Emit(new SkillOp(OpCode.GetTargetStat, dst: reg, a: (int)ts.Stat));
                     break;
-                case GetSkillParamNode sp:
-                    reg = b.NextRegF();
-                    b.Emit(new SkillOp(OpCode.GetSkillParam, dst: reg, a: (int)sp.Param));
-                    break;
                 case GetStatusStackCountNode ssc:
                     reg = b.NextRegF();
                     b.Emit(new SkillOp(OpCode.GetStatusStackCount, dst: reg,
                         a: (int)ssc.Tag, flags: (ushort)(ssc.QueryTarget ? 1 : 0)));
                     break;
-                case GetSkillVariableNode gsv:
+                case GetVariableNode getVar:
+                    // Numeric (Float/Int) read into a float data register. Bool reads go through
+                    // EmitPredicate instead (the value port is Bool → resolved via EmitCondition).
                     reg = b.NextRegF();
-                    b.Emit(new SkillOp(OpCode.GetSkillVar, dst: reg,
-                        a: VarSlot(b.SkillVarSlots, gsv.VariableName)));
-                    break;
-                case GetProjectileVariableNode gpv:
-                    reg = b.NextRegF();
-                    b.Emit(new SkillOp(OpCode.GetProjVar, dst: reg,
-                        a: VarSlot(b.ProjVarSlots, gpv.VariableName)));
+                    b.Emit(new SkillOp(
+                        OpCode.GetSkillVar,
+                        dst: reg, a: VarSlotFor(b, getVar), flags: 0));
                     break;
                 case ArithmeticNode arith:
                 {
@@ -1073,10 +1026,30 @@ namespace ARPG.Graph
             => b.InEdges.ContainsKey((nodeGuid, portId));
 
         /// <summary>Returns the slot index for a named variable, assigning a new index on first use.</summary>
-        private static int VarSlot(Dictionary<string, int> slots, string name)
+        // Maps a variable node's id to a slot in its scope's table, allocating on first use and
+        // seeding the slot's default from the blackboard. Warns on stale/mismatched references.
+        private static int VarSlotFor(Builder b, IVariableRefNode node)
         {
-            if (!slots.TryGetValue(name, out int slot))
-                slot = slots[name] = slots.Count;
+            string id = node.VariableId ?? "";
+            b.Blackboard.TryGetValue(id, out SkillVariable def);
+
+#if UNITY_EDITOR
+            if (string.IsNullOrEmpty(id) || def == null)
+                UnityEngine.Debug.LogWarning(
+                    "[SkillBaker] A Get/Set Variable node references a variable that is not in this graph's " +
+                    "blackboard. Re-select it from the dropdown.");
+            else if (def.Type != node.Type)
+                UnityEngine.Debug.LogWarning(
+                    $"[SkillBaker] Variable '{def.Name}' was re-typed after a node referenced it. " +
+                    "Re-select it from the dropdown to refresh the node.");
+#endif
+
+            if (!b.SkillVarSlots.TryGetValue(id, out int slot))
+            {
+                slot = b.SkillVarSlots[id] = b.SkillVarSlots.Count;
+                while (b.SkillVarDefaults.Count <= slot) b.SkillVarDefaults.Add(0f);
+                b.SkillVarDefaults[slot] = def != null ? def.DefaultValue : 0f;
+            }
             return slot;
         }
 
@@ -1087,6 +1060,62 @@ namespace ARPG.Graph
                 if (b.NodesByGuid.TryGetValue(list[0].node, out var target))
                     return target;
             return null;
+        }
+
+        private static int ResolvePoolSlot(Builder b, string nodeGuid, string portId = "pool")
+        {
+            if (!FollowLinks(b, nodeGuid, portId, out var src)) return -1;
+            return b.PoolSlots.TryGetValue(src.node, out int slot) ? slot : -1;
+        }
+
+        // Resolved Spec + per-field override register indices (-1 = inherit the Spec's value).
+        private struct SpecOverrides
+        {
+            public ProjectileSpec Base;
+            public int Speed, Scale, Lifetime, Bounce;
+        }
+
+        // Follows a spawn node's "spec" input (through Links) to a Load Spec node, returning its base
+        // Spec and emitting each override (connected port > inline value > inherit) into a register.
+        private static SpecOverrides ResolveSpecOverrides(Builder b, string spawnGuid)
+        {
+            var r = new SpecOverrides { Base = null, Speed = -1, Scale = -1, Lifetime = -1, Bounce = -1 };
+            if (!FollowLinks(b, spawnGuid, "spec", out var src)) return r;
+            if (!b.NodesByGuid.TryGetValue(src.node, out var node) || node is not LoadProjectileSpecNode load)
+                return r;
+
+            r.Base     = load.Spec;
+            r.Speed    = ResolveOverride(b, load.Guid, "speed",    load.OverrideSpeed,    load.Speed);
+            r.Scale    = ResolveOverride(b, load.Guid, "scale",    load.OverrideScale,    load.Scale);
+            r.Lifetime = ResolveOverride(b, load.Guid, "lifetime", load.OverrideLifetime, load.Lifetime);
+            r.Bounce   = ResolveOverride(b, load.Guid, "bounce",   load.OverrideBounce,   load.Bounce);
+            return r;
+        }
+
+        // One override: a wired Float port wins; else an enabled inline value bakes a const; else -1.
+        private static int ResolveOverride(Builder b, string loadGuid, string port, bool inlineFlag, float inlineValue)
+        {
+            if (IsPortConnected(b, loadGuid, port)) return EmitDataInput(b, loadGuid, port);
+            if (inlineFlag) return EmitConstReg(b, inlineValue);
+            return -1;
+        }
+
+        // Follows InEdges from (nodeGuid, portId) through any chain of LinkNodes transparently.
+        // Returns false when the port is unconnected or a cycle is detected.
+        private static bool FollowLinks(Builder b, string nodeGuid, string portId,
+            out (string node, string port) result)
+        {
+            result = default;
+            for (int depth = 0; depth < 8; depth++)
+            {
+                if (!b.InEdges.TryGetValue((nodeGuid, portId), out result)) return false;
+                if (!b.NodesByGuid.TryGetValue(result.node, out var srcNode)) return true;
+                if (srcNode is not LinkNode) return true;
+                // Link's var port ID is the same on both ends — follow its own "var" input.
+                nodeGuid = result.node;
+                portId   = "var";
+            }
+            return false; // cycle guard
         }
     }
 }

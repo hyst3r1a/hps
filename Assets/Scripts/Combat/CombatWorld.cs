@@ -51,6 +51,9 @@ namespace ARPG
         private static readonly CharacterStats[]   s_statsViews    = new CharacterStats[MaxEntities];
         private static readonly StatusController[] s_statusViews   = new StatusController[MaxEntities];
 
+        // Classification flags (main-thread only — read by projectile hit filtering).
+        private static readonly CombatTag[]        s_tags          = new CombatTag[MaxEntities];
+
         // ── Index allocator ───────────────────────────────────────────────────────
         private static readonly System.Collections.Generic.Stack<int> s_freeIndices = new();
         private static int s_nextIndex = 1;   // 0 reserved = invalid
@@ -74,6 +77,10 @@ namespace ARPG
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.quitting += Dispose;
+            // Free the Persistent native containers before a domain reload (entering play mode,
+            // script recompile). Without this the old domain's allocations leak and their GC handles
+            // become "from a previous domain". The static ctor re-allocates fresh in the new domain.
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Dispose;
             UnityEditor.EditorApplication.playModeStateChanged += state =>
             {
                 if (state == UnityEditor.PlayModeStateChange.EnteredEditMode) Reset();
@@ -110,6 +117,7 @@ namespace ARPG
             System.Array.Clear(s_healthViews, 0, MaxEntities);
             System.Array.Clear(s_statsViews,  0, MaxEntities);
             System.Array.Clear(s_statusViews, 0, MaxEntities);
+            System.Array.Clear(s_tags,        0, MaxEntities);
             s_freeIndices.Clear();
             s_nextIndex  = 1;
         }
@@ -130,7 +138,8 @@ namespace ARPG
             int instanceId,
             Health health,
             CharacterStats stats,
-            StatusController statuses)
+            StatusController statuses,
+            CombatTag tags = CombatTag.None)
         {
             if (!s_freeIndices.TryPop(out int idx))
             {
@@ -159,6 +168,7 @@ namespace ARPG
             s_healthViews [idx] = health;
             s_statsViews  [idx] = stats;
             s_statusViews [idx] = statuses;
+            s_tags        [idx] = tags;
 
             s_instanceToEntity[instanceId] = id;
             return id;
@@ -183,6 +193,7 @@ namespace ARPG
             s_healthViews  [idx] = null;
             s_statsViews   [idx] = null;
             s_statusViews  [idx] = null;
+            s_tags         [idx] = CombatTag.None;
             s_freeIndices.Push(idx);
             s_instanceToEntity.Remove(instanceId);
         }
@@ -353,6 +364,12 @@ namespace ARPG
             EntityId id = Resolve(instanceId);
             return IsAlive(id) ? s_healthViews[id.Index] : null;
         }
+
+        /// <summary>Classification flags for an entity, or <see cref="CombatTag.None"/> if dead/unknown.</summary>
+        public static CombatTag GetTags(EntityId id) => IsAlive(id) ? s_tags[id.Index] : CombatTag.None;
+
+        /// <summary>Classification flags for an instance id, or <see cref="CombatTag.None"/> if unregistered.</summary>
+        public static CombatTag GetTags(int instanceId) => GetTags(Resolve(instanceId));
 
         // ── Diagnostics ───────────────────────────────────────────────────────────
 

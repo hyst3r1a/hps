@@ -57,6 +57,9 @@ After authoring in GraphView, click **Bake & Save** in the toolbar. The serializ
 
 `trigger` values: `OnActivate` · `OnTick` · `OnEnd` · `OnInit` · `OnHit` · `OnMiss` · `OnDeath` · `OnRespawn`
 
+> **Only `OnActivate` and `OnInit` currently execute.** The other triggers bake without error but the
+> runner never invokes them yet — don't rely on them firing.
+
 Use `OnInit` for pool setup (runs once on skill component start). Use `OnActivate` for everything triggered by player input.
 
 ---
@@ -70,11 +73,13 @@ Use `OnInit` for pool setup (runs once on skill component start). Use `OnActivat
 | Port | Dir | Type | Description |
 |---|---|---|---|
 | `in` | in | Flow | |
-| `targets` | in | TargetList | Who gets hit (from hook or melee node) |
+| `targets` | in | TargetList | Override target. Unwired → `ctx.Target` (the hook/melee hit entity). Wire a `Target Nearest` here to redirect damage to a different entity. |
 | `multiplier` | in | Float | Damage multiplier (default 1.0) |
 | `out` | out | Flow | |
 
 `defaultMultiplier` is the baked default. Connect a float port to `multiplier` to override per-activation.
+Inside a projectile/melee hook the `targets` port can be left unwired — `ctx.Target` is already the hit
+entity. Wire `targets` only when you want to hit something *other* than the default target.
 
 ---
 
@@ -197,40 +202,38 @@ Always pair one `MeleeSwing` with exactly one `MeleeHitHook`. Connect `MeleeHitH
 
 ---
 
-### SpawnProjectile
+### SpawnProjectileFromPool
+
+> The unpooled `SpawnProjectile` node has been **removed** — all graph projectiles spawn from a pool.
+> Pair a `CreateObjectPool` (on an `OnInit` event) with `SpawnProjectileFromPool` (on cast). Flight
+> behaviour (speed, lifetime, bounce, masks, thresholds) lives on the `ProjectileSpec` the pool vends;
+> the spawn node only decides the **volley** shape.
 
 ```json
-{ "type": "SpawnProjectile", "id": "sp", "defaultCount": 1, "defaultSpeed": 20.0, "defaultLifetime": 3.0, "defaultSpread": 0.0 }
+{ "type": "SpawnProjectileFromPool", "id": "sp", "defaultCount": 1, "defaultSpread": 0.0,
+  "formation": "Arc", "defaultSpacing": 1.0, "burstDelay": 0.0, "spawnOrigin": "Muzzle" }
 ```
 
 | Port | Dir | Type | Description |
 |---|---|---|---|
 | `in` | in | Flow | |
+| `pool` | in | Pool | Pool handle from `CreateObjectPool.pool` (required) |
+| `spec` | in | Spec | Optional `LoadSpec` override (per-instance speed/scale/lifetime/bounce) |
 | `count` | in | Float | Override count |
-| `speed` | in | Float | Override speed |
 | `spread` | in | Float | Override spread (degrees) |
+| `spacing` | in | Float | Override spacing (Parallel: lateral offset; Radial: ring radius) |
+| `target` | in | Target | Aim target (e.g. from Target Nearest); else cast direction |
 | `out` | out | Flow | After spawn |
 | `hookOnHit` | out | Flow | Connect to `ProjectileHook` |
-| `hookOnMiss` | out | Flow | |
+| `hookOnWall` | out | Flow | Hit non-combat solid geometry |
+| `hookOnMiss` | out | Flow | Expiry |
 | `hookOnMaxDistance` | out | Flow | |
 | `hookOnDistanceTraveled` | out | Flow | Periodic trigger |
 | `hookOnTimeTraveled` | out | Flow | Periodic trigger |
 
-`prefab` is an asset reference — must be set in GraphView after JSON import.
-
----
-
-### SpawnProjectileFromPool
-
-```json
-{ "type": "SpawnProjectileFromPool", "id": "sp2", "defaultCount": 1, "defaultSpeed": 20.0, "defaultLifetime": 3.0, "defaultSpread": 0.0 }
-```
-
-Same ports as `SpawnProjectile`, plus:
-
-| Port | Dir | Type | Description |
-|---|---|---|---|
-| `pool` | in | Pool | Pool handle from `CreateObjectPool.pool` |
+`formation`: `Arc` (spread evenly over spread°) · `Scatter` (random within spread°) · `Radial` (360° burst, target ignored) · `Parallel` (same dir, lateral offset by spacing).
+`spawnOrigin`: `Muzzle` (caster origin) · `HookSource` (entity that triggered this hook — auto-ignored so the shot doesn't instantly re-hit it).
+`burstDelay`: seconds between each projectile (0 = all at once).
 
 ---
 
@@ -276,9 +279,10 @@ Same ports as `SpawnProjectile`, plus:
 | Port | Dir | Type | Description |
 |---|---|---|---|
 | `in` | in | Flow | |
-| `out` | out | Flow | Resumes after `delay` seconds |
+| `duration` | in | Float | Data-driven wait (seconds). Overrides the inline `delay` when wired. |
+| `out` | out | Flow | Resumes after the wait |
 
-Parks the skill frame; resumes next scheduler tick after `delay` seconds. Required for sequencing timed effects (e.g. ForceMoveStart → wait → ForceMoveStop).
+Parks the skill frame; resumes next scheduler tick after the wait. The wait is the `duration` port when wired, else the inline `delay`. Required for sequencing timed effects (e.g. ForceMoveStart → wait → ForceMoveStop).
 
 ---
 
@@ -432,16 +436,15 @@ Feed it into `SpawnProjectile.count` (e.g. via `Arithmetic Add 1`), into `Compar
 
 | Port | Dir | Type | Description |
 |---|---|---|---|
-| `in` | in | Flow | |
-| `out` | out | Flow | |
-| `target` | out | Target | Symbolic; marks that this node yields a target/aim |
+| `target` | out | Target | The resolved nearest entity, evaluated on demand by the consumer |
 
-Flow nodes. When executed they find the nearest combat entity and set the activation's **aim direction** (and `ctx.Target`) toward it, so a `SpawnProjectile` **later in the same flow** fires at that enemy.
+**Pure data nodes** (no flow ports). Wire the `target` output into a `SpawnProjectileFromPool`'s `target`
+input or a `DealDamage`'s `targets` input; the consumer evaluates the query when it runs and aims/hits
+that entity. Centered on `ctx.HookSource` (the hit enemy) inside a hook, else `ctx.Origin`; both the
+caster and the hook source are excluded so a secondary shot picks a *different* enemy.
 
 - `TargetNearest` (Fast) — snapshot scan of registered entities, no physics, no allocation. `maxRange` 0 = unlimited.
 - `TargetNearestPrecise` — `Physics.OverlapSphereNonAlloc` within `radius`, range-culled.
-
-Place the targeting node **after** any effect that reads the original `ctx.Target` (e.g. DealDamage on the hit enemy), since it re-points `ctx.Target` at the nearest enemy.
 
 ---
 
@@ -476,10 +479,89 @@ All output `value` (Bool). Connect to `Branch.cond`.
 
 ---
 
+### HitHasTag
+
+```json
+{ "type": "HitHasTag", "id": "tag", "tag": "Enemy" }
+```
+
+Bool predicate: does the current hit target carry this `CombatTag`? Use in an On Hit chain to branch on
+what was struck (e.g. a fire `Volume` vs an `Enemy`). Output `result` → `Branch.cond`.
+
+---
+
+### Get Variable / Set Variable (blackboard)
+
+```json
+{ "type": "GetVariable", "id": "g", "variableId": "<picked-in-GraphView>" }
+{ "type": "SetVariable", "id": "s", "variableId": "<picked-in-GraphView>" }
+```
+
+Read/write a typed **blackboard** variable (Skill scope — persists across casts on the same entity).
+Variables are defined on the asset's blackboard and referenced **by dropdown in the GraphView**, not by
+typing an id in JSON — so author these nodes in the editor. `GetVariable` outputs `value` (Bool variables
+output Bool → wire straight into a Branch; numeric → Float). `SetVariable` has `in`, `value`, `out`.
+Typical read-modify-write: `Get → Arithmetic(+1) → Set → Compare → Branch`.
+
+---
+
+### LoadSpec (per-graph ProjectileSpec overrides)
+
+```json
+{ "type": "LoadProjectileSpec", "id": "ls", "overrideSpeed": true, "speed": 40.0 }
+```
+
+Loads a `ProjectileSpec` (assign in GraphView) and optionally overrides individual fields
+(`speed`/`scale`/`lifetime`/`bounce`) — a wired port > an enabled inline value > inherit from the Spec.
+Wire the `spec` output into a `SpawnProjectileFromPool`'s `spec` input. The pool still provides the prefab
+and base behaviour; LoadSpec only contributes its overrides — so one Spec + one pool can serve many stat
+variants (e.g. a 20-speed shot whose sub-shots fly at 40).
+
+---
+
+### Projectile control (inside a projectile hook)
+
+```json
+{ "type": "DespawnProjectile",   "id": "dp" }
+{ "type": "SetProjectileScale",  "id": "ps" }
+{ "type": "SetProjectileSpeed",  "id": "pv" }
+```
+
+Act on the projectile that triggered the current hook (no-op elsewhere). `DespawnProjectile` expires it
+(use with `despawnOnHit` off on the Spec for graph-driven pierce: count hits in a blackboard variable and
+despawn at N). `SetProjectileScale` / `SetProjectileSpeed` take a Float `value` to grow/shrink or
+accelerate/slow the projectile mid-flight (e.g. on an On Time / On Distance hook).
+
+---
+
+### Link (wire relay)
+
+```json
+{ "type": "Link", "id": "lk" }
+```
+
+Pass-through relay with no effect — re-route long Flow or data wires to keep the graph readable. Has Flow
+`in`/`out` and a `var` data pass-through.
+
+---
+
 ## Enum quick-reference
 
 ### SkillTrigger (Event.trigger)
 `OnActivate` · `OnTick` · `OnEnd` · `OnInit` · `OnHit` · `OnMiss` · `OnDeath` · `OnRespawn`
+(only `OnActivate` and `OnInit` execute today — the rest bake but don't fire yet)
+
+### CombatTag (HitHasTag / ProjectileSpec masks)
+`Player` · `Enemy` · `Ally` · `Destructible` · `Volume`
+
+### ProjectileFormation (SpawnProjectileFromPool.formation)
+`Arc` · `Scatter` · `Radial` · `Parallel`
+
+### SpawnOriginMode (SpawnProjectileFromPool.spawnOrigin)
+`Muzzle` · `HookSource`
+
+### VarType (blackboard variable)
+`Float` · `Int` · `Bool`
 
 ### SkillTargeting (asset-level field)
 `Forward` · `Targeted` · `Self` · `Positional`
@@ -503,7 +585,7 @@ All output `value` (Bool). Connect to `Branch.cond`.
 `CastDirection` · `AwayFromOrigin`
 
 ### ProjectileHook (hook)
-`OnHit` · `OnMiss` · `OnMaxDistanceReached` · `OnDistanceTraveled` · `OnTimeTraveled`
+`OnHit` · `OnMiss` · `OnMaxDistanceReached` · `OnDistanceTraveled` · `OnTimeTraveled` · `OnHitWall`
 
 ### ArithOp (Arithmetic.op)
 `Add` · `Subtract` · `Multiply` · `Divide` · `Min` · `Max`
@@ -581,13 +663,17 @@ All output `value` (Bool). Connect to `Branch.cond`.
   "targeting": "Forward",
   "tags": ["Projectile"],
   "nodes": [
-    { "type": "Event",           "id": "n1", "trigger": "OnActivate" },
-    { "type": "SpawnProjectile", "id": "sp", "defaultCount": 1, "defaultSpeed": 20.0, "defaultLifetime": 3.0, "defaultSpread": 0.0 },
-    { "type": "ProjectileHook",  "id": "h1", "hook": "OnHit" },
-    { "type": "DealDamage",      "id": "d1", "defaultMultiplier": 1.0 }
+    { "type": "Event",                   "id": "init", "trigger": "OnInit" },
+    { "type": "CreateObjectPool",        "id": "pool", "poolCapacity": 20, "growStep": 4 },
+    { "type": "Event",                   "id": "n1", "trigger": "OnActivate" },
+    { "type": "SpawnProjectileFromPool", "id": "sp", "defaultCount": 1, "defaultSpread": 0.0 },
+    { "type": "ProjectileHook",          "id": "h1", "hook": "OnHit" },
+    { "type": "DealDamage",              "id": "d1", "defaultMultiplier": 1.0 }
   ],
   "edges": [
+    { "from": "init.out",     "to": "pool.in" },
     { "from": "n1.out",       "to": "sp.in" },
+    { "from": "pool.pool",    "to": "sp.pool" },
     { "from": "sp.hookOnHit", "to": "h1.in" },
     { "from": "h1.out",       "to": "d1.in" },
     { "from": "h1.target",    "to": "d1.targets" }
@@ -595,7 +681,7 @@ All output `value` (Bool). Connect to `Branch.cond`.
 }
 ```
 
-`SpawnProjectile` needs a `prefab` asset reference — set in the GraphView editor after JSON import. `sp.out` continues the main flow immediately after spawn; hook runs later on collision.
+Assign a `ProjectileSpec` to the `CreateObjectPool` node in the GraphView after JSON import (it carries the prefab + flight behaviour). `sp.out` continues the main flow immediately after spawn; the hook runs later on collision.
 
 ---
 
@@ -604,15 +690,19 @@ All output `value` (Bool). Connect to `Branch.cond`.
 ```json
 {
   "nodes": [
-    { "type": "Event",           "id": "n1", "trigger": "OnActivate" },
-    { "type": "SpawnProjectile", "id": "sp", "defaultCount": 1, "defaultSpeed": 18.0, "defaultLifetime": 3.0, "defaultSpread": 0.0 },
-    { "type": "ProjectileHook",  "id": "h1", "hook": "OnHit" },
-    { "type": "DealDamage",      "id": "d1", "defaultMultiplier": 1.0 },
-    { "type": "TargetHasStatus", "id": "th", "tag": "Stunned" },
-    { "type": "Branch",          "id": "br" },
-    { "type": "ApplyStatus",     "id": "sl", "tag": "Slowed", "defaultDuration": 2.0, "stacking": "Refresh", "applyToTarget": true }
+    { "type": "Event",                   "id": "init", "trigger": "OnInit" },
+    { "type": "CreateObjectPool",        "id": "pool", "poolCapacity": 20, "growStep": 4 },
+    { "type": "Event",                   "id": "n1", "trigger": "OnActivate" },
+    { "type": "SpawnProjectileFromPool", "id": "sp", "defaultCount": 1, "defaultSpread": 0.0 },
+    { "type": "ProjectileHook",          "id": "h1", "hook": "OnHit" },
+    { "type": "DealDamage",              "id": "d1", "defaultMultiplier": 1.0 },
+    { "type": "TargetHasStatus",         "id": "th", "tag": "Stunned" },
+    { "type": "Branch",                  "id": "br" },
+    { "type": "ApplyStatus",             "id": "sl", "tag": "Slowed", "defaultDuration": 2.0, "stacking": "Refresh", "applyToTarget": true }
   ],
   "edges": [
+    { "from": "init.out",     "to": "pool.in" },
+    { "from": "pool.pool",    "to": "sp.pool" },
     { "from": "n1.out",       "to": "sp.in" },
     { "from": "sp.hookOnHit", "to": "h1.in" },
     { "from": "h1.out",       "to": "d1.in" },
@@ -648,11 +738,15 @@ Demonstrates the DoT, stack-count, linked-modifier, and targeting primitives tog
   "targeting": "Forward",
   "tags": ["Projectile", "Fire"],
   "nodes": [
+    { "type": "Event",                   "id": "init", "trigger": "OnInit" },
+    { "type": "CreateObjectPool",        "id": "pool1", "poolCapacity": 24, "growStep": 6 },
+    { "type": "CreateObjectPool",        "id": "pool2", "poolCapacity": 24, "growStep": 6 },
+
     { "type": "Event",               "id": "ev", "trigger": "OnActivate" },
     { "type": "GetStatusStackCount", "id": "pc", "tag": "Hasted", "queryTarget": false },
     { "type": "Constant",            "id": "one", "value": 1.0 },
     { "type": "Arithmetic",          "id": "cnt", "op": "Add" },
-    { "type": "SpawnProjectile",     "id": "sp", "defaultSpeed": 22.0, "defaultLifetime": 3.0 },
+    { "type": "SpawnProjectileFromPool", "id": "sp" },
 
     { "type": "ProjectileHook", "id": "h1", "hook": "OnHit" },
     { "type": "DealDamage",     "id": "d1", "defaultMultiplier": 1.2 },
@@ -672,7 +766,7 @@ Demonstrates the DoT, stack-count, linked-modifier, and targeting primitives tog
     { "type": "Branch",              "id": "brVolley" },
     { "type": "TargetNearest",       "id": "tn", "maxRange": 0 },
     { "type": "GetStatusStackCount", "id": "pc2", "tag": "Hasted", "queryTarget": false },
-    { "type": "SpawnProjectile",     "id": "sp2", "defaultSpeed": 22.0, "defaultLifetime": 2.0 },
+    { "type": "SpawnProjectileFromPool", "id": "sp2" },
 
     { "type": "ProjectileHook", "id": "h2", "hook": "OnHit" },
     { "type": "DealDamage",     "id": "d2", "defaultMultiplier": 0.5 },
@@ -682,6 +776,11 @@ Demonstrates the DoT, stack-count, linked-modifier, and targeting primitives tog
         "applyToTarget": true, "maxStacks": 5, "dotMode": "Live", "dotFraction": 0.1, "dotInterval": 1.0 }
   ],
   "edges": [
+    { "from": "init.out",   "to": "pool1.in" },
+    { "from": "init.out",   "to": "pool2.in" },
+    { "from": "pool1.pool", "to": "sp.pool" },
+    { "from": "pool2.pool", "to": "sp2.pool" },
+
     { "from": "ev.out",     "to": "sp.in" },
     { "from": "pc.value",   "to": "cnt.a" },
     { "from": "one.value",  "to": "cnt.b" },
@@ -701,8 +800,8 @@ Demonstrates the DoT, stack-count, linked-modifier, and targeting primitives tog
     { "from": "bc.value",     "to": "cmp.a" },
     { "from": "five.value",   "to": "cmp.b" },
     { "from": "cmp.value",    "to": "brVolley.cond" },
-    { "from": "brVolley.true","to": "tn.in" },
-    { "from": "tn.out",       "to": "sp2.in" },
+    { "from": "brVolley.true","to": "sp2.in" },
+    { "from": "tn.target",    "to": "sp2.target" },
     { "from": "pc2.value",    "to": "sp2.count" },
 
     { "from": "sp2.hookOnHit", "to": "h2.in" },
@@ -716,11 +815,11 @@ Demonstrates the DoT, stack-count, linked-modifier, and targeting primitives tog
 ```
 
 Notes:
+- **Two pools** are created on `OnInit` (the event fans out to both); each `SpawnProjectileFromPool` is wired to its own pool. Assign a `ProjectileSpec` to each `CreateObjectPool` in the GraphView (the spec carries the prefab + speed/lifetime), then **Bake & Save**.
 - **Pyromaniac stacks** are modelled as a `Hasted`-tagged self-buff carrying a linked `Damage` modifier (+10%/stack) — the tag is just an identity; reuse any free `StatusTag`.
 - **Projectile count** = `Pyromaniac stacks + 1` via `GetStatusStackCount(self) → Arithmetic Add 1 → count`.
 - **Burn** is a `Live` DoT, capped at 5 stacks, ticking 10% of the player's current damage per second per stack.
-- **5-stack volley**: `GetStatusStackCount(Burning, target) ≥ 5` gates a `TargetNearest → SpawnProjectile(count = Pyromaniac stacks)` whose secondary hook deals 50% damage, 5% ignite, and does **not** grant Pyromaniac or split again.
-- Assign the `Projectile` prefabs to `sp`/`sp2` in the GraphView after JSON import, then **Bake & Save**.
+- **5-stack volley**: `GetStatusStackCount(Burning, target) ≥ 5` gates the secondary spawn; `TargetNearest` is a data node whose `target` output feeds `sp2.target` so the volley aims at the nearest *other* enemy. Its hook deals 50% damage, 5% ignite, and does **not** grant Pyromaniac or split again.
 
 ---
 

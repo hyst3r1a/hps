@@ -72,12 +72,6 @@ namespace ARPG
             foreach (var kv in _programs)
                 _runner.RunInit(kv.Value);
 
-#if ENABLE_MONO
-            // Warm up the VM under Mono so the first real cast doesn't pay JIT cost.
-            if (warmUpOnAwake)
-                foreach (var kv in _programs)
-                    SkillMockHarness.Warmup(kv.Value);
-#endif
         }
 
         private void Start()

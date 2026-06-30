@@ -18,9 +18,11 @@ namespace ARPG
         [SerializeField] private Transform visual;
 
         [Header("Movement")]
-        [SerializeField] private float moveSpeed    = 3f;
-        [SerializeField] private float stopDistance = 1.6f;
-        [SerializeField] private float aggroRange   = 12f;
+        [SerializeField] private float moveSpeed       = 3f;
+        [SerializeField] private float stopDistance    = 1.6f;
+        [SerializeField] private float aggroRange      = 12f;
+        [SerializeField] private float separationRadius = 1.2f;
+        [SerializeField] private float separationForce  = 1.5f;
 
         [Header("Attack")]
         [SerializeField] private string meleeSkillId  = "Melee";
@@ -54,9 +56,6 @@ namespace ARPG
             {
                 _meleeProgram = SkillBaker.Load(meleeAsset);
                 _runner.RunInit(_meleeProgram);
-#if ENABLE_MONO
-                SkillMockHarness.Warmup(_meleeProgram);
-#endif
             }
         }
 
@@ -88,9 +87,29 @@ namespace ARPG
 
         private void MoveTowards(Vector3 direction)
         {
-            Vector3 next = transform.position + direction * moveSpeed * Time.fixedDeltaTime;
+            Vector3 separation = ComputeSeparation();
+            Vector3 move = (direction + separation).normalized;
+            Vector3 next = transform.position + move * moveSpeed * Time.fixedDeltaTime;
             if (_rigidbody != null) _rigidbody.MovePosition(next);
             else                    transform.position = next;
+        }
+
+        private Vector3 ComputeSeparation()
+        {
+            Vector3 push = Vector3.zero;
+            Collider[] neighbours = Physics.OverlapSphere(transform.position, separationRadius);
+            foreach (Collider col in neighbours)
+            {
+                if (col.gameObject == gameObject) continue;
+                if (!col.TryGetComponent<BasicMeleeEnemy>(out _)) continue;
+                Vector3 away = transform.position - col.transform.position;
+                away.y = 0f;
+                float dist = away.magnitude;
+                if (dist < 0.001f) away = Random.insideUnitSphere.normalized;
+                else away /= dist; // normalize + weight by proximity
+                push += away * (1f - dist / separationRadius);
+            }
+            return push * separationForce;
         }
 
         private void FaceVisual(Vector3 direction)

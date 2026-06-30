@@ -16,7 +16,12 @@ namespace ARPG
     [DisallowMultipleComponent]
     public sealed class CombatEntity : MonoBehaviour
     {
+        [Tooltip("Classification flags projectiles match against (Enemy, Player, Ally, Volume …). " +
+                 "A projectile only reacts to entities whose tags intersect its hit-mask.")]
+        [SerializeField] private CombatTag tags = CombatTag.Enemy;
+
         public EntityId Id { get; private set; }
+        public CombatTag Tags => tags;
 
         private void OnEnable()
         {
@@ -24,7 +29,8 @@ namespace ARPG
                 gameObject.GetInstanceID(),
                 GetComponent<Health>(),
                 GetComponent<CharacterStats>(),
-                GetComponent<StatusController>());
+                GetComponent<StatusController>(),
+                tags);
         }
 
         private void OnDisable()

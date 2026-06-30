@@ -67,6 +67,9 @@ namespace ARPG
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.quitting += Dispose;
+            // Free the Persistent native queues before a domain reload so they don't leak across
+            // domains (the static ctor re-allocates fresh in the new domain).
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Dispose;
             UnityEditor.EditorApplication.playModeStateChanged += state =>
             {
                 if (state == UnityEditor.PlayModeStateChange.EnteredEditMode) Clear();
@@ -103,6 +106,8 @@ namespace ARPG
             switch (cmd.Type)
             {
                 case SimCmdType.DealDamage:
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    // Debug HUD ring buffer — editor/dev only so shipping builds pay nothing.
                     s_dmgLog[s_dmgLogHead % DmgLogSize] = new DmgLogEntry
                     {
                         TargetIndex = cmd.TargetIndex,
@@ -110,6 +115,7 @@ namespace ARPG
                         GameTime    = UnityEngine.Time.realtimeSinceStartup,
                     };
                     s_dmgLogHead++;
+#endif
                     s_burstCmds.Enqueue(cmd);
                     break;
                 case SimCmdType.Heal:
@@ -228,6 +234,9 @@ namespace ARPG
                         GameObject go = CombatWorld.GetGameObject(cmd.Source);
                         if (go != null)
                         {
+                            // NEED TO BE CACHED: GetComponentInChildren<Animator>() runs per animation
+                            // command. Move the Animator ref into the planned managed view-cache
+                            // (alongside CombatWorld's Health/Stats/Status view refs) once it exists.
                             Animator anim = go.GetComponentInChildren<Animator>();
                             if (anim != null)
                             {
@@ -256,12 +265,15 @@ namespace ARPG
                     case ViewCmdType.ForceMoveStart:
                     {
                         GameObject go = CombatWorld.GetGameObject(cmd.Source);
+                        // NEED TO BE CACHED: GetComponentInParent<SimpleArpgController>() runs per
+                        // force-move command. Cache the controller ref in the planned managed view-cache.
                         go?.GetComponentInParent<SimpleArpgController>()?.AddForcedMove(cmd.MoveDirection);
                         break;
                     }
                     case ViewCmdType.ForceMoveStop:
                     {
                         GameObject go = CombatWorld.GetGameObject(cmd.Source);
+                        // NEED TO BE CACHED: see ForceMoveStart above.
                         go?.GetComponentInParent<SimpleArpgController>()?.RemoveForcedMove();
                         break;
                     }
